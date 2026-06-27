@@ -1,0 +1,2216 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>LU Scheduler — Admin Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+--bg:#F5F6F8;--card:#FFFFFF;--sidebar:#FFFFFF;--brd:#E2E4EA;--brd-l:#EDEEF2;
+--t1:#1A1C23;--t2:#5A5F72;--t3:#9CA1B0;
+--red:#C41E1A;--red-bg:#FDF2F1;--red-t:#C41E1A;
+--grn:#16A34A;--grn-bg:#F0FAF4;--grn-t:#16A34A;
+--blu:#C41E1A;--blu-bg:#FDF2F1;--blu-t:#C41E1A;
+--wrn:#C41E1A;--wrn-bg:#FDF2F1;--wrn-t:#C41E1A;
+--input-bg:#F4F5F7;--purple:#C41E1A;--purple-bg:#FDF2F1;--purple-t:#C41E1A;
+--shdw:0 2px 8px rgba(0,0,0,0.04);
+}
+[data-theme="dark"]{
+--bg:#0F1117;--card:#181C25;--sidebar:#131722;--brd:#252A38;--brd-l:#2A3040;
+--t1:#EBEDF2;--t2:#8892A8;--t3:#4E5670;
+--red:#C41E1A;--red-bg:#2A1215;--red-t:#F87171;
+--grn-bg:#0C1E18;--grn-t:#4ADE80;
+--blu-bg:#2A1215;--blu-t:#F87171;
+--wrn-bg:#2A1215;--wrn-t:#F87171;
+--input-bg:#1C2130;--purple-bg:#2A1215;--purple-t:#F87171;
+--shdw:0 2px 8px rgba(0,0,0,0.2);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--t1);height:100vh;scroll-behavior:smooth;transition:background .3s,color .3s;}
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--brd);border-radius:4px;}
+::-webkit-scrollbar-thumb:hover{background:var(--t3);}
+
+/* SIDEBAR */
+.sidebar{position:fixed;top:0;left:0;width:64px;height:100vh;background:var(--sidebar);border-right:1px solid var(--brd);z-index:100;transition:width .25s ease,box-shadow .25s;display:flex;flex-direction:column;box-shadow:2px 0 8px rgba(0,0,0,0.05);overflow:hidden;}
+.sidebar.open{width:220px;}
+[dir="rtl"] .sidebar{left:auto;right:0;border-right:none;border-left:1px solid var(--brd);box-shadow:-2px 0 8px rgba(0,0,0,0.05);}
+.sb-logo{display:flex;align-items:center;gap:10px;padding:16px;height:72px;border-bottom:1px solid var(--brd-l);flex-shrink:0;cursor:pointer;}
+.sb-logo svg{width:32px;height:32px;flex-shrink:0;}
+.sb-logo span{font-size:14px;font-weight:700;color:var(--t1);white-space:nowrap;opacity:0;transition:opacity .2s;}
+.sidebar.open .sb-logo span{opacity:1;}
+.sb-nav{flex:1;overflow-y:auto;padding:8px 0;}
+.sb-item{display:flex;align-items:center;gap:12px;padding:10px 20px;cursor:pointer;color:var(--t2);transition:all .15s;border-radius:0;position:relative;white-space:nowrap;}
+.sb-item:hover{color:var(--t1);transform:translateX(2px);}
+[dir="rtl"] .sb-item:hover{transform:translateX(-2px);}
+.sb-item.active{background:var(--red-bg);color:var(--red-t);box-shadow:inset 3px 0 0 var(--red);}
+[dir="rtl"] .sb-item.active{box-shadow:inset -3px 0 0 var(--red);}
+.sb-item svg{width:20px;height:20px;flex-shrink:0;}
+.sb-item span{font-size:13px;font-weight:500;opacity:0;transition:opacity .2s;}
+.sidebar.open .sb-item span{opacity:1;}
+.sb-sep{height:1px;background:var(--brd-l);margin:8px 16px;}
+.sb-toggle{position:absolute;top:50%;right:-14px;width:28px;height:28px;border-radius:50%;background:var(--card);border:1px solid var(--brd);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:101;transition:transform .25s,background .15s;box-shadow:var(--shdw);}
+[dir="rtl"] .sb-toggle{right:auto;left:-14px;}
+.sb-toggle:hover{background:var(--red-bg);}
+.sb-toggle svg{width:16px;height:16px;color:var(--t2);transition:transform .25s;}
+.sidebar.open .sb-toggle svg{transform:rotate(180deg);}
+
+/* TOPBAR */
+.topbar{position:fixed;top:0;left:64px;right:0;height:72px;background:var(--card);border-bottom:1px solid var(--brd);display:flex;align-items:center;padding:0 24px;gap:12px;z-index:90;box-shadow:0 1px 4px rgba(0,0,0,0.03);transition:left .25s,right .25s;}
+.sidebar.open~.main-wrap .topbar{left:220px;}
+[dir="rtl"] .topbar{left:0;right:64px;}
+[dir="rtl"] .sidebar.open~.main-wrap .topbar{right:220px;left:0;}
+.search-box{position:relative;flex:0 1 320px;}
+.search-box input{width:100%;height:40px;border:1px solid var(--brd);border-radius:10px;padding:0 12px 0 36px;background:var(--input-bg);color:var(--t1);font-family:inherit;font-size:13px;outline:none;transition:border-color .2s,box-shadow .2s;}
+[dir="rtl"] .search-box input{padding:0 36px 0 12px;}
+.search-box input:focus{border-color:var(--red);box-shadow:0 0 0 3px var(--red-bg);}
+.search-box svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--t3);pointer-events:none;}
+[dir="rtl"] .search-box svg{left:auto;right:10px;}
+.tb-spacer{flex:1;}
+.pill-btn{padding:8px 14px;border-radius:20px;border:2px solid var(--brd);background:transparent;color:var(--t2);font-family:inherit;font-size:12px;font-weight:600;letter-spacing:.02em;cursor:pointer;transition:all .15s;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;}
+.pill-btn:hover{transform:translateY(-1px);border-color:var(--t3);}
+.pill-btn.active,.pill-btn.red{border-color:var(--red);background:var(--red-bg);color:var(--red-t);}
+.pill-btn.grn{border-color:var(--grn);background:var(--grn-bg);color:var(--grn-t);}
+.pill-btn.blu{border-color:var(--blu);background:var(--blu-bg);color:var(--blu-t);}
+.pill-btn.wrn{border-color:var(--wrn);background:var(--wrn-bg);color:var(--wrn-t);}
+.icon-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--brd);background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s;color:var(--t2);position:relative;}
+.icon-btn:hover{transform:scale(1.05);background:var(--input-bg);}
+.icon-btn svg{width:18px;height:18px;}
+.notif-dot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--red);}
+.user-chip{display:flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;border-radius:20px;border:1px solid var(--brd);cursor:pointer;transition:background .15s;}
+.user-chip:hover{background:var(--input-bg);}
+.user-avatar{width:32px;height:32px;border-radius:50%;background:var(--red);display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;}
+.user-chip span{font-size:12px;font-weight:600;color:var(--t1);}
+
+/* MAIN CONTENT */
+.main-wrap{margin-left:64px;height:100vh;transition:margin .25s;}
+.sidebar.open~.main-wrap{margin-left:220px;}
+[dir="rtl"] .main-wrap{margin-left:0;margin-right:64px;}
+[dir="rtl"] .sidebar.open~.main-wrap{margin-right:220px;margin-left:0;}
+.panel-area{margin-top:72px;height:calc(100vh - 72px);overflow-y:auto;padding:16px;background:var(--bg);scroll-behavior:smooth;}
+
+/* CARDS */
+.card{background:var(--card);border:1px solid var(--brd);border-radius:14px;padding:16px 20px;box-shadow:var(--shdw);transition:background .3s,border-color .3s;}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px;}
+.card-title{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--t3);}
+.card-actions{display:flex;gap:6px;flex-wrap:wrap;}
+.badge{padding:4px 10px;border-radius:8px;font-size:11px;font-weight:600;display:inline-flex;align-items:center;gap:4px;}
+.badge.red{background:var(--red-bg);color:var(--red-t);}
+.badge.grn{background:var(--grn-bg);color:var(--grn-t);}
+.badge.blu{background:var(--blu-bg);color:var(--blu-t);}
+.badge.wrn{background:var(--wrn-bg);color:var(--wrn-t);}
+.badge.purple{background:var(--purple-bg);color:var(--purple-t);}
+.badge.gray{background:var(--input-bg);color:var(--t3);}
+
+/* STAT CARDS */
+.stat-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px;}
+.stat-card{display:flex;align-items:center;gap:12px;padding:14px 16px;}
+.stat-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;}
+.stat-icon svg{width:22px;height:22px;}
+.stat-icon.red-i{background:var(--red-bg);color:var(--red-t);}
+.stat-icon.grn-i{background:var(--grn-bg);color:var(--grn-t);}
+.stat-icon.blu-i{background:var(--blu-bg);color:var(--blu-t);}
+.stat-icon.wrn-i{background:var(--wrn-bg);color:var(--wrn-t);}
+.stat-val{font-size:22px;font-weight:700;line-height:1;}
+.stat-lbl{font-size:11px;color:var(--t3);font-weight:500;}
+
+/* DATA TABLES */
+.data-tbl{width:100%;border-collapse:collapse;font-size:12px;}
+.data-tbl th{text-align:left;font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--t3);padding:8px 10px;border-bottom:1px solid var(--brd);}
+[dir="rtl"] .data-tbl th{text-align:right;}
+.data-tbl td{padding:8px 10px;border-bottom:1px solid var(--brd-l);color:var(--t2);vertical-align:middle;}
+.data-tbl tr:hover td{background:var(--input-bg);}
+.data-tbl tr:last-child td{border-bottom:none;}
+
+/* GRIDS */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;height:100%;}
+.grid-23{display:grid;grid-template-columns:2fr 1fr;gap:12px;height:100%;}
+.grid-32{display:grid;grid-template-columns:1fr 2fr;gap:12px;height:100%;}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+.grid-22{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:12px;}
+.flex-col{display:flex;flex-direction:column;gap:12px;}
+.scrollable{overflow-y:auto;flex:1;min-height:0;}
+
+/* FORMS */
+.form-group{margin-bottom:12px;}
+.form-group label{display:block;font-size:11px;font-weight:600;color:var(--t3);margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em;}
+.form-input{width:100%;height:38px;border:1px solid var(--brd);border-radius:8px;padding:0 12px;background:var(--input-bg);color:var(--t1);font-family:inherit;font-size:13px;outline:none;transition:border-color .2s;}
+.form-input:focus{border-color:var(--red);box-shadow:0 0 0 3px var(--red-bg);}
+textarea.form-input{height:100px;padding:10px 12px;resize:vertical;}
+select.form-input{cursor:pointer;appearance:auto;}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:200;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;}
+.modal-overlay.show{opacity:1;pointer-events:auto;}
+.modal{background:var(--card);border-radius:16px;padding:24px;width:90%;max-width:480px;box-shadow:0 12px 40px rgba(0,0,0,0.15);transform:scale(0.95);transition:transform .2s;}
+.modal-overlay.show .modal{transform:scale(1);}
+.modal-title{font-size:16px;font-weight:700;margin-bottom:16px;}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;}
+
+/* HEATMAP / GRID */
+.heat-grid{display:grid;gap:2px;font-size:10px;}
+.heat-cell{border-radius:4px;display:flex;align-items:center;justify-content:center;padding:2px;text-align:center;font-size:9px;font-weight:600;cursor:pointer;transition:transform .1s;min-height:28px;}
+.heat-cell:hover{transform:scale(1.05);z-index:1;}
+.heat-hdr{font-size:10px;font-weight:700;color:var(--t3);text-align:center;padding:4px;}
+
+/* SCHEDULE TABLE */
+.sched-grid{display:grid;gap:2px;font-size:10px;}
+.sched-cell{border-radius:6px;padding:4px 6px;min-height:36px;cursor:default;position:relative;border:1px solid transparent;}
+.sched-cell.conflict{border:2px solid var(--red-t);animation:pulse-border 1.5s infinite;}
+@keyframes pulse-border{0%,100%{border-color:var(--red-t);}50%{border-color:transparent;}}
+.sched-cell .course-code{font-weight:700;font-size:10px;}
+.sched-cell .course-info{font-size:9px;opacity:0.8;}
+
+/* PROGRESS BAR */
+.progress-bar{height:6px;border-radius:3px;background:var(--brd-l);overflow:hidden;}
+.progress-fill{height:100%;border-radius:3px;transition:width .5s ease;}
+
+/* MINI SENTIMENT BAR */
+.mini-sent{display:flex;height:8px;border-radius:4px;overflow:hidden;gap:1px;}
+.mini-sent div{height:100%;}
+
+/* WORD LIST */
+.theme-item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--brd-l);}
+.theme-bar{height:6px;border-radius:3px;flex:1;}
+.theme-count{font-size:11px;font-weight:600;color:var(--t3);min-width:30px;text-align:right;}
+
+/* QUICK ACTION */
+.quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.quick-btn{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border-radius:12px;border:1px solid var(--brd);background:transparent;cursor:pointer;transition:all .15s;color:var(--t2);font-family:inherit;font-size:11px;font-weight:600;}
+.quick-btn:hover{transform:translateY(-2px);box-shadow:var(--shdw);}
+.quick-btn svg{width:22px;height:22px;}
+
+/* CONFUSION MATRIX */
+.cm-grid{display:grid;grid-template-columns:auto repeat(3,1fr);gap:2px;font-size:10px;max-width:260px;}
+.cm-cell{padding:8px 4px;text-align:center;border-radius:4px;font-weight:600;}
+.cm-hdr{font-weight:700;color:var(--t3);font-size:9px;display:flex;align-items:center;justify-content:center;}
+
+/* CANVAS */
+canvas{width:100%;display:block;}
+
+/* TOAST ANIMATIONS */
+@keyframes slideIn{from{transform:translateX(400px);opacity:0;}to{transform:translateX(0);opacity:1;}}
+@keyframes slideOut{from{transform:translateX(0);opacity:1;}to{transform:translateX(400px);opacity:0;}}
+
+/* RESPONSIVE PANEL LAYOUTS */
+.dash-layout{display:grid;grid-template-rows:auto 1fr 1fr;gap:12px;height:100%;overflow:hidden;}
+.dash-row{display:grid;gap:12px;}
+.dash-row.r2{grid-template-columns:1fr 1fr 1fr;}
+.dash-row.r3{grid-template-columns:2fr 1fr;}
+.panel-full{height:100%;display:flex;flex-direction:column;overflow:hidden;}
+.panel-body{flex:1;min-height:0;overflow:hidden;}
+
+/* LOADING ANIMATION */
+.gen-progress{height:4px;border-radius:2px;background:var(--brd-l);overflow:hidden;margin:12px 0;}
+.gen-progress-bar{height:100%;background:linear-gradient(90deg,var(--red),var(--grn));border-radius:2px;width:0;transition:width 2s ease;}
+.gen-progress-bar.running{width:100%;}
+
+/* SUGGESTION BOX */
+.suggestion-box{border:1px solid var(--grn);background:var(--grn-bg);border-radius:10px;padding:10px 14px;margin-top:6px;}
+.suggestion-box .sug-label{font-size:10px;font-weight:700;color:var(--grn-t);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px;}
+.suggestion-box .sug-text{font-size:12px;color:var(--grn-t);}
+
+/* DROPDOWN AREA */
+.filter-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.filter-bar select{height:36px;border:1px solid var(--brd);border-radius:8px;padding:0 10px;background:var(--input-bg);color:var(--t1);font-family:inherit;font-size:12px;outline:none;cursor:pointer;}
+
+/* Drag-drop zone */
+.drop-zone{border:2px dashed var(--brd);border-radius:12px;padding:32px;text-align:center;color:var(--t3);cursor:pointer;transition:border-color .2s,background .2s;}
+.drop-zone:hover{border-color:var(--red);background:var(--red-bg);}
+
+/* Announcement entry */
+.ann-item{padding:10px 0;border-bottom:1px solid var(--brd-l);cursor:pointer;transition:background .1s;}
+.ann-item:hover{background:var(--input-bg);border-radius:8px;padding-left:8px;padding-right:8px;}
+.ann-title{font-size:13px;font-weight:600;color:var(--t1);}
+.ann-meta{font-size:11px;color:var(--t3);margin-top:2px;display:flex;gap:8px;align-items:center;}
+
+/* Transition for panels */
+.panel-area>[id]{animation:fadeIn .2s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="modal-overlay" id="modal-overlay"><div class="modal" id="modal-content"></div></div>
+<script src="/assets/api.js"></script>
+<script>
+const { api, logout, loadCurrentUser } = window.LUApi;
+
+// ==================== ICONS (inline SVG) ====================
+const I={
+  dashboard:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>`,
+  schedule:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg>`,
+  rooms:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/></svg>`,
+  courses:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`,
+  instructors:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+  analytics:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>`,
+  sentiment:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a9 9 0 0 0-9 9c0 3.1 1.5 5.7 3.8 7.3A5 5 0 0 0 12 22a5 5 0 0 0 5.2-3.7A9 9 0 0 0 12 2z"/><path d="M12 2v8l4-2"/></svg>`,
+  announcements:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 13v-2z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>`,
+  users:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/><circle cx="12" cy="12" r="9"/></svg>`,
+  audit:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/></svg>`,
+  settings:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>`,
+  logout:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`,
+  search:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`,
+  sun:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`,
+  moon:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
+  bell:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>`,
+  chevL:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>`,
+  chevR:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>`,
+  alert:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+  equipment:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>`,
+  wrench:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>`,
+  users2:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>`,
+  clock2:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
+  plus:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
+  check:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+  x:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+  play:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>`,
+  download:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
+  upload:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>`,
+};
+const icon=(n,s=20)=>`<span style="display:inline-flex;width:${s}px;height:${s}px">${I[n]||''}</span>`;
+
+// ==================== TRANSLATIONS ====================
+const T={
+en:{
+dashboard:"Dashboard",schedule:"Schedule Engine",rooms:"Rooms",courses:"Courses",
+instructors:"Instructors",analytics:"Analytics",sentiment:"Sentiment Analysis",
+announcements:"Announcements",users:"Users",audit:"Audit Logs",settings:"Settings",
+logout:"Log Out",search:"Search...",welcome:"Welcome back, Admin",
+totalCourses:"Total Courses",activeInstructors:"Active Instructors",availableRooms:"Available Rooms",
+pendingConflicts:"Pending Conflicts",schedStatus:"Schedule Status",recentConflicts:"Recent Conflicts",
+quickActions:"Quick Actions",recentAudit:"Recent Audit Log",upcoming:"Upcoming Events",
+lastGenerated:"Last generated",sectionsScheduled:"Sections scheduled",conflictFree:"Conflict-free rate",
+generate:"Generate",viewAll:"View All",genSchedule:"Generate Schedule",addAnnouncement:"Add Announcement",
+manageRooms:"Manage Rooms",importUsers:"Import Users",timestamp:"Timestamp",user:"User",action:"Action",
+details:"Details",roomConflict:"Room",instrConflict:"Instructor",groupConflict:"Group",
+schedEngine:"Schedule Engine",conflicts:"Conflicts",history:"History",configuration:"Configuration",
+semester:"Semester",department:"Department",loadConstraints:"Load Constraints",
+constraintsSummary:"Constraints Summary",instructorsLoaded:"Instructors loaded",
+coursesToSchedule:"Courses to schedule",roomsAvailable:"Rooms available",availSlots:"Availability slots",
+groupConstraints:"Group constraints",generateSchedule:"Generate Schedule",generating:"Generating schedule...",
+conflictsFound:"Conflicts found",conflictReport:"Conflict Report",
+schedConflictFree:"Schedule is conflict-free",aiSuggestion:"AI Suggestion",applyFix:"Apply Fix",
+ignore:"Ignore",mon:"Mon",tue:"Tue",wed:"Wed",thu:"Thu",fri:"Fri",
+daily:"Daily",weekly:"Weekly",time:"Time",course:"Course",room:"Room",noClasses:"No classes scheduled",
+addRoom:"Add Room",equipment:"Equipment",capacity:"Capacity",type:"Type",status:"Status",
+roomName:"Room Name",lecture:"Lecture",lab:"Lab",amphitheater:"Amphitheater",
+projector:"Projector",whiteboard:"Whiteboard",computers:"Computers",audio:"Audio System",
+available:"Available",occupied:"Occupied",save:"Save",cancel:"Cancel",
+roomUtilization:"Room Utilization",addCourse:"Add Course",importCsv:"Import CSV",
+courseCode:"Course Code",courseName:"Course Name",credits:"Credits",sections:"Sections",
+roomType:"Room Type Required",enrollment:"Enrollment",active:"Active",inactive:"Inactive",
+edit:"Edit",deactivate:"Deactivate",nameEn:"Name (EN)",nameAr:"Name (AR)",
+addInstructor:"Add Instructor",courseLoad:"Course Load",workload:"Workload Distribution",
+availability:"Availability",preferred:"Preferred",unavailable:"Unavailable",assigned:"Assigned",
+analyticsDash:"Analytics",semesterFilter:"Semester",deptFilter:"Department",allSemesters:"All Semesters",
+allDepts:"All Departments",courseSatisfaction:"Course Satisfaction Over Time",
+deptRatings:"Department Average Ratings",enrollmentDist:"Enrollment Distribution",
+roomUtilRate:"Room Utilization Rate",sentimentAnalysis:"Sentiment Analysis",
+modelMetrics:"Model Metrics",rawData:"Raw Data",overallSentiment:"Overall Sentiment",
+sentimentTrend:"Sentiment Trend",modelAccuracy:"Model Accuracy",
+courseSentiment:"Course-Level Sentiment",topThemes:"Top Themes / Keywords",
+positive:"Positive",neutral:"Neutral",negative:"Negative",responses:"responses",
+accuracy:"Accuracy",precision:"Precision",recall:"Recall",f1Score:"F1 Score",
+model:"Model",baseline:"Baseline",confusionMatrix:"Confusion Matrix",
+predicted:"Pred",trueLabel:"True",mentions:"mentions",trend:"Trend",avgScore:"Avg Score",
+createNew:"Create New",title:"Title",body:"Body",targetAudience:"Target Audience",
+allStudents:"All Students",csDept:"CS Department",instructorsOnly:"Instructors Only",
+everyone:"Everyone",publishDate:"Publish Date",publish:"Publish",saveDraft:"Save Draft",
+published:"Published",scheduled:"Scheduled",draft:"Draft",
+addUser:"Add User",roleFilter:"Filter by Role",allRoles:"All Roles",student:"Student",
+instructor:"Instructor",admin:"Admin",employee:"Employee",email:"Email",role:"Role",id:"ID",
+name:"Name",dateRange:"Date Range",userFilter:"User Filter",actionFilter:"Action",
+exportCsv:"Export CSV",category:"Category",
+fall2026:"Fall 2026",spring2027:"Spring 2027",
+computerScience:"Computer Science",mathematics:"Mathematics",engineering:"Engineering",
+seats:"seats",free:"Free",partiallyBooked:"Partial",fullyBooked:"Full",
+selected:"Selected",noSelection:"Select a room to view its schedule",
+workloadChart:"Teaching Hours by Instructor",
+notifTitle:"Notifications",markRead:"Mark all read",
+prevPred:"+",neuPred:"0",negPred:"-",
+all:"All",
+roomSchedules:"Room Schedules",equipmentMgmt:"Equipment Management",issueReports:"Issue Reports",
+operational:"Operational",needsAttn:"Needs Attention",outOfSvc:"Out of Service",
+lastChecked:"Last Checked",classesToday:"classes today",freeNow:"Free Now",
+reportNew:"Report New",low:"Low",medium:"Medium",high:"High",critical:"Critical",
+inProgress:"In Progress",resolved:"Resolved",filedBy:"Filed by",
+addComment:"Add comment...",submitReport:"Submit Report",selectEquip:"Select Equipment",
+issueTitle:"Issue Title",descPH:"Describe the issue...",facility:"Facility",
+urgent:"Urgent",general:"General",students:"students"
+},
+ar:{
+dashboard:"الرئيسية",schedule:"محرك الجدول",rooms:"القاعات",courses:"المواد",
+instructors:"المدرّسون",analytics:"التحليلات",sentiment:"تحليل المشاعر",
+announcements:"الإعلانات",users:"المستخدمون",audit:"سجل التدقيق",settings:"الإعدادات",
+logout:"خروج",search:"بحث...",welcome:"مرحباً بعودتك، أيها المدير",
+totalCourses:"إجمالي المواد",activeInstructors:"المدرّسون النشطون",availableRooms:"القاعات المتاحة",
+pendingConflicts:"تعارضات معلّقة",schedStatus:"حالة الجدول",recentConflicts:"التعارضات الأخيرة",
+quickActions:"إجراءات سريعة",recentAudit:"سجل التدقيق الأخير",upcoming:"الأحداث القادمة",
+lastGenerated:"آخر إنشاء",sectionsScheduled:"الشُعب المجدولة",conflictFree:"نسبة خلو التعارض",
+generate:"إنشاء",viewAll:"عرض الكل",genSchedule:"إنشاء الجدول",addAnnouncement:"إضافة إعلان",
+manageRooms:"إدارة القاعات",importUsers:"استيراد المستخدمين",timestamp:"الوقت",user:"المستخدم",action:"الإجراء",
+details:"التفاصيل",roomConflict:"قاعة",instrConflict:"مدرّس",groupConflict:"مجموعة",
+schedEngine:"محرك الجدول",conflicts:"التعارضات",history:"السجل",configuration:"الإعدادات",
+semester:"الفصل",department:"القسم",loadConstraints:"تحميل القيود",
+constraintsSummary:"ملخص القيود",instructorsLoaded:"المدرّسون المحمّلون",
+coursesToSchedule:"المواد للجدولة",roomsAvailable:"القاعات المتاحة",availSlots:"فترات التوفر",
+groupConstraints:"قيود المجموعات",generateSchedule:"إنشاء الجدول",generating:"جارٍ إنشاء الجدول...",
+conflictsFound:"تعارضات موجودة",conflictReport:"تقرير التعارضات",
+schedConflictFree:"الجدول خالٍ من التعارضات",aiSuggestion:"اقتراح الذكاء الاصطناعي",applyFix:"تطبيق الإصلاح",
+ignore:"تجاهل",mon:"الإثنين",tue:"الثلاثاء",wed:"الأربعاء",thu:"الخميس",fri:"الجمعة",
+daily:"يومي",weekly:"أسبوعي",time:"الوقت",course:"المادة",room:"القاعة",noClasses:"لا توجد حصص مجدولة",
+addRoom:"إضافة قاعة",equipment:"المعدات",capacity:"السعة",type:"النوع",status:"الحالة",
+roomName:"اسم القاعة",lecture:"محاضرة",lab:"مختبر",amphitheater:"مدرّج",
+projector:"جهاز عرض",whiteboard:"سبورة",computers:"حواسيب",audio:"نظام صوت",
+available:"متاحة",occupied:"مشغولة",save:"حفظ",cancel:"إلغاء",
+roomUtilization:"استخدام القاعات",addCourse:"إضافة مادة",importCsv:"استيراد CSV",
+courseCode:"رمز المادة",courseName:"اسم المادة",credits:"الساعات",sections:"الشُعب",
+roomType:"نوع القاعة المطلوب",enrollment:"التسجيل",active:"نشط",inactive:"غير نشط",
+edit:"تعديل",deactivate:"تعطيل",nameEn:"الاسم (EN)",nameAr:"الاسم (AR)",
+addInstructor:"إضافة مدرّس",courseLoad:"الحمل الدراسي",workload:"توزيع الحمل",
+availability:"التوفر",preferred:"مفضّل",unavailable:"غير متاح",assigned:"معيّن",
+analyticsDash:"التحليلات",semesterFilter:"الفصل",deptFilter:"القسم",allSemesters:"كل الفصول",
+allDepts:"كل الأقسام",courseSatisfaction:"رضا المادة عبر الزمن",
+deptRatings:"متوسط تقييم الأقسام",enrollmentDist:"توزيع التسجيل",
+roomUtilRate:"نسبة استخدام القاعات",sentimentAnalysis:"تحليل المشاعر",
+modelMetrics:"مقاييس النموذج",rawData:"البيانات الخام",overallSentiment:"المشاعر العامة",
+sentimentTrend:"اتجاه المشاعر",modelAccuracy:"دقة النموذج",
+courseSentiment:"المشاعر حسب المادة",topThemes:"أبرز المواضيع / الكلمات",
+positive:"إيجابي",neutral:"محايد",negative:"سلبي",responses:"ردّ",
+accuracy:"الدقة",precision:"الإحكام",recall:"الاستدعاء",f1Score:"مقياس F1",
+model:"النموذج",baseline:"الأساس",confusionMatrix:"مصفوفة الارتباك",
+predicted:"متوقع",trueLabel:"حقيقي",mentions:"إشارة",trend:"الاتجاه",avgScore:"متوسط التقييم",
+createNew:"إنشاء جديد",title:"العنوان",body:"المحتوى",targetAudience:"الجمهور المستهدف",
+allStudents:"جميع الطلاب",csDept:"قسم الحاسوب",instructorsOnly:"المدرّسون فقط",
+everyone:"الجميع",publishDate:"تاريخ النشر",publish:"نشر",saveDraft:"حفظ كمسودة",
+published:"منشور",scheduled:"مجدول",draft:"مسودة",
+addUser:"إضافة مستخدم",roleFilter:"تصفية حسب الدور",allRoles:"كل الأدوار",student:"طالب",
+instructor:"مدرّس",admin:"مدير",employee:"موظف",email:"البريد الإلكتروني",role:"الدور",id:"المعرّف",
+name:"الاسم",dateRange:"نطاق التاريخ",userFilter:"تصفية المستخدم",actionFilter:"الإجراء",
+exportCsv:"تصدير CSV",category:"الفئة",
+fall2026:"خريف 2026",spring2027:"ربيع 2027",
+computerScience:"علوم الحاسوب",mathematics:"الرياضيات",engineering:"الهندسة",
+seats:"مقعد",free:"متاح",partiallyBooked:"جزئي",fullyBooked:"مشغول",
+selected:"محدد",noSelection:"اختر قاعة لعرض جدولها",
+workloadChart:"ساعات التدريس حسب المدرّس",
+notifTitle:"الإشعارات",markRead:"تحديد الكل كمقروء",
+prevPred:"+",neuPred:"0",negPred:"-",
+all:"الكل",
+roomSchedules:"جداول القاعات",equipmentMgmt:"إدارة المعدات",issueReports:"بلاغات الأعطال",
+operational:"تعمل",needsAttn:"تحتاج صيانة",outOfSvc:"خارج الخدمة",
+lastChecked:"آخر فحص",classesToday:"حصص اليوم",freeNow:"متاحة الآن",
+reportNew:"بلاغ جديد",low:"منخفضة",medium:"متوسطة",high:"عالية",critical:"حرجة",
+inProgress:"قيد المعالجة",resolved:"تم الحل",filedBy:"مقدم من",
+addComment:"أضف ملاحظة...",submitReport:"إرسال البلاغ",selectEquip:"اختر المعدات",
+issueTitle:"عنوان المشكلة",descPH:"صف المشكلة...",facility:"المرافق",
+urgent:"عاجل",general:"عام",students:"طالب"
+}
+};
+let lang='en';
+const t=k=>T[lang]?.[k]||T.en[k]||k;
+const isRTL=()=>lang==='ar';
+
+// ==================== MOCK DATA ====================
+let ROOMS=[
+{id:'B204',cap:60,type:'lecture',equip:['projector','whiteboard'],occ:[]},
+{id:'B310',cap:45,type:'lecture',equip:['projector','whiteboard'],occ:[]},
+{id:'A101',cap:120,type:'amphitheater',equip:['projector','audio'],occ:[]},
+{id:'Lab3',cap:30,type:'lab',equip:['computers','projector'],occ:[]},
+{id:'C105',cap:40,type:'lecture',equip:['whiteboard'],occ:[]},
+{id:'Lab1',cap:25,type:'lab',equip:['computers'],occ:[]},
+{id:'Lab2',cap:25,type:'lab',equip:['computers'],occ:[]},
+{id:'D201',cap:80,type:'lecture',equip:['projector','whiteboard','audio'],occ:[]},
+];
+
+const EQUIP=[
+{id:1,item:"Projector",itemAr:"جهاز عرض",room:"B204",model:"Epson EB-X51",status:"ok",checked:"Jun 10",note:"Lamp 80%",noteAr:"المصباح 80%"},
+{id:2,item:"Whiteboard",itemAr:"لوح أبيض",room:"B204",model:"Wall 2m",status:"ok",checked:"Jun 10",note:"",noteAr:""},
+{id:3,item:"AC Unit",itemAr:"مكيف",room:"B204",model:"LG Dual Inverter",status:"attn",checked:"Jun 08",note:"Making noise",noteAr:"يصدر ضوضاء"},
+{id:4,item:"Speakers",itemAr:"مكبرات صوت",room:"B204",model:"JBL Control 25",status:"ok",checked:"Jun 10",note:"",noteAr:""},
+{id:5,item:"Projector",itemAr:"جهاز عرض",room:"B310",model:"Epson EB-X51",status:"ok",checked:"Jun 10",note:"",noteAr:""},
+{id:6,item:"Whiteboard",itemAr:"لوح أبيض",room:"B310",model:"Wall 1.5m",status:"ok",checked:"Jun 10",note:"",noteAr:""},
+{id:7,item:"30x Desktop PC",itemAr:"30 حاسوب مكتبي",room:"Lab3",model:"Dell OptiPlex 3090",status:"ok",checked:"Jun 05",note:"2 slow boot",noteAr:"2 بطيء الإقلاع"},
+{id:8,item:"Projector",itemAr:"جهاز عرض",room:"Lab3",model:"BenQ MW535A",status:"ok",checked:"Jun 05",note:"",noteAr:""},
+{id:9,item:"Network Switch",itemAr:"محوّل شبكة",room:"Lab3",model:"Cisco SG350",status:"ok",checked:"Jun 05",note:"",noteAr:""},
+{id:10,item:"Whiteboard",itemAr:"لوح أبيض",room:"C105",model:"Wall 2m",status:"ok",checked:"Jun 10",note:"",noteAr:""},
+{id:11,item:"Projector",itemAr:"جهاز عرض",room:"C105",model:"Epson EB-X51",status:"out",checked:"Jun 01",note:"Lamp burnt",noteAr:"المصباح محترق"},
+{id:12,item:"25x Desktop PC",itemAr:"25 حاسوب مكتبي",room:"Lab1",model:"Dell OptiPlex 3090",status:"attn",checked:"Jun 08",note:"5 need OS update",noteAr:"5 تحتاج تحديث"},
+{id:13,item:"Projector",itemAr:"جهاز عرض",room:"Lab1",model:"BenQ MW535A",status:"ok",checked:"Jun 08",note:"",noteAr:""},
+{id:14,item:"Network Switch",itemAr:"محوّل شبكة",room:"Lab1",model:"Cisco SG350",status:"ok",checked:"Jun 08",note:"",noteAr:""},
+{id:15,item:"Projector",itemAr:"جهاز عرض",room:"D201",model:"Epson EB-990U",status:"ok",checked:"Jun 10",note:"",noteAr:""},
+{id:16,item:"Whiteboard",itemAr:"لوح أبيض",room:"D201",model:"Wall 3m",status:"ok",checked:"Jun 10",note:"",noteAr:""},
+{id:17,item:"Audio System",itemAr:"نظام صوت",room:"D201",model:"Bose FreeSpace",status:"ok",checked:"Jun 10",note:"",noteAr:""},
+{id:18,item:"Microphone",itemAr:"ميكروفون",room:"D201",model:"Shure SM58",status:"ok",checked:"Jun 10",note:"",noteAr:""},
+];
+const ISSUES=[
+{id:"047",room:"B204",title:"AC unit grinding noise",titleAr:"مكيف يصدر ضوضاء",priority:"medium",status:"inProgress",date:"Jun 12",timeline:[{d:"Jun 12",ev:"Reported by Fadi Traboulsi",evAr:"أبلغ عنه فادي طرابلسي"},{d:"Jun 13",ev:"Assigned to maintenance",evAr:"أسند للصيانة"},{d:"Jun 14",ev:"Technician inspected, parts ordered",evAr:"فحص الفني، تم طلب القطع"}]},
+{id:"045",room:"C105",title:"Projector lamp burnt",titleAr:"مصباح العرض محترق",priority:"high",status:"inProgress",date:"Jun 01",timeline:[{d:"Jun 01",ev:"Reported by Fadi Traboulsi",evAr:"أبلغ عنه فادي طرابلسي"},{d:"Jun 03",ev:"Replacement lamp ordered",evAr:"تم طلب مصباح بديل"}]},
+{id:"043",room:"Lab1",title:"5 PCs need OS update",titleAr:"5 حواسيب تحتاج تحديث",priority:"low",status:"open",date:"Jun 08",timeline:[{d:"Jun 08",ev:"Reported by Fadi Traboulsi",evAr:"أبلغ عنه فادي طرابلسي"}]},
+{id:"040",room:"Lab3",title:"2 PCs slow boot time",titleAr:"2 حاسوب بطيء الإقلاع",priority:"low",status:"open",date:"Jun 05",timeline:[{d:"Jun 05",ev:"Reported by Fadi Traboulsi",evAr:"أبلغ عنه فادي طرابلسي"}]},
+{id:"038",room:"B204",title:"Whiteboard marker tray loose",titleAr:"حامل أقلام اللوح فضفاض",priority:"low",status:"resolved",date:"May 28",timeline:[{d:"May 28",ev:"Reported",evAr:"تم الإبلاغ"},{d:"May 30",ev:"Fixed by maintenance",evAr:"تم الإصلاح"}]},
+{id:"035",room:"D201",title:"Microphone intermittent cut",titleAr:"ميكروفون ينقطع",priority:"medium",status:"resolved",date:"May 20",timeline:[{d:"May 20",ev:"Reported",evAr:"تم الإبلاغ"},{d:"May 22",ev:"Cable replaced",evAr:"تم تبديل الكابل"}]},
+{id:"031",room:"B310",title:"Ceiling light flickering",titleAr:"ضوء السقف يرمش",priority:"medium",status:"closed",date:"May 10",timeline:[{d:"May 10",ev:"Reported",evAr:"تم الإبلاغ"},{d:"May 12",ev:"Bulb replaced",evAr:"تم تبديل المصباح"},{d:"May 13",ev:"Verified and closed",evAr:"تم التحقق والإغلاق"}]},
+];
+let ROOM_SCHED={
+B204:{mon:[{s:"08:00",e:"09:30",code:"CSC310",dr:"Dr. Mansour",drAr:"د. منصور",n:42},{s:"13:00",e:"14:30",code:"ENG201",dr:"Dr. Aoun",drAr:"د. عون",n:60}],tue:[],wed:[{s:"08:00",e:"09:30",code:"CSC310",dr:"Dr. Mansour",drAr:"د. منصور",n:42}],thu:[{s:"10:00",e:"11:30",code:"MTH201",dr:"Dr. Farah",drAr:"د. فرح",n:55}],fri:[]},
+B310:{mon:[],tue:[{s:"09:00",e:"10:30",code:"CSC320",dr:"Dr. Haddad",drAr:"د. حداد",n:38}],wed:[],thu:[{s:"09:00",e:"10:30",code:"CSC320",dr:"Dr. Haddad",drAr:"د. حداد",n:38}],fri:[]},
+Lab3:{mon:[],tue:[],wed:[{s:"11:00",e:"12:30",code:"CSC350",dr:"Dr. Karam",drAr:"د. كرم",n:36}],thu:[],fri:[{s:"11:00",e:"12:30",code:"CSC350",dr:"Dr. Karam",drAr:"د. كرم",n:36}]},
+C105:{mon:[],tue:[{s:"13:00",e:"14:30",code:"ENG201",dr:"Dr. Aoun",drAr:"د. عون",n:60}],wed:[],thu:[{s:"13:00",e:"14:30",code:"ENG201",dr:"Dr. Aoun",drAr:"د. عون",n:60}],fri:[]},
+Lab1:{mon:[{s:"10:00",e:"11:30",code:"CSC410",dr:"Dr. Salem",drAr:"د. سالم",n:28}],tue:[],wed:[{s:"10:00",e:"11:30",code:"CSC410",dr:"Dr. Salem",drAr:"د. سالم",n:28}],thu:[],fri:[]},
+D201:{mon:[],tue:[{s:"11:00",e:"12:30",code:"PHY101",dr:"Dr. Nassar",drAr:"د. نصار",n:50}],wed:[],thu:[{s:"11:00",e:"12:30",code:"PHY101",dr:"Dr. Nassar",drAr:"د. نصار",n:50}],fri:[{s:"09:00",e:"10:30",code:"MTH301",dr:"Dr. Farah",drAr:"د. فرح",n:30}]},
+};
+
+let COURSES=[
+{code:'CSC310',nameEn:'Data Structures',nameAr:'هياكل البيانات',cr:3,dept:'cs',sections:['A','B'],roomType:'lecture',instr:'Dr. Mansour',enrolled:42,cap:60,active:true},
+{code:'CSC320',nameEn:'Algorithms',nameAr:'الخوارزميات',cr:3,dept:'cs',sections:['A'],roomType:'lecture',instr:'Dr. Haddad',enrolled:38,cap:45,active:true},
+{code:'CSC350',nameEn:'Database Systems',nameAr:'أنظمة قواعد البيانات',cr:3,dept:'cs',sections:['A','B'],roomType:'lab',instr:'Dr. Khalil',enrolled:35,cap:30,active:true},
+{code:'CSC410',nameEn:'Machine Learning',nameAr:'التعلم الآلي',cr:3,dept:'cs',sections:['A'],roomType:'lab',instr:'Dr. Saad',enrolled:28,cap:30,active:true},
+{code:'CSC420',nameEn:'Computer Networks',nameAr:'شبكات الحاسوب',cr:3,dept:'cs',sections:['A'],roomType:'lecture',instr:'Dr. Mansour',enrolled:40,cap:60,active:true},
+{code:'MTH201',nameEn:'Linear Algebra',nameAr:'الجبر الخطي',cr:3,dept:'math',sections:['A','B'],roomType:'lecture',instr:'Dr. Nassar',enrolled:55,cap:60,active:true},
+{code:'MTH301',nameEn:'Probability & Statistics',nameAr:'الاحتمالات والإحصاء',cr:3,dept:'math',sections:['A'],roomType:'lecture',instr:'Dr. Farah',enrolled:48,cap:60,active:true},
+{code:'ENG201',nameEn:'Engineering Mechanics',nameAr:'ميكانيكا هندسية',cr:3,dept:'eng',sections:['A'],roomType:'lecture',instr:'Dr. Taha',enrolled:36,cap:40,active:true},
+{code:'ENG310',nameEn:'Thermodynamics',nameAr:'الديناميكا الحرارية',cr:3,dept:'eng',sections:['A'],roomType:'lecture',instr:'Dr. Rahhal',enrolled:30,cap:40,active:true},
+{code:'CSC330',nameEn:'Operating Systems',nameAr:'أنظمة التشغيل',cr:3,dept:'cs',sections:['A'],roomType:'lecture',instr:'Dr. Haddad',enrolled:44,cap:60,active:true},
+];
+let INSTRUCTORS=[
+{id:'i1',nameEn:'Dr. Ahmad Mansour',nameAr:'د. أحمد منصور',dept:'cs',courses:['CSC310','CSC420'],credits:6,avail:{}},
+{id:'i2',nameEn:'Dr. Lina Haddad',nameAr:'د. لينا حداد',dept:'cs',courses:['CSC320','CSC330'],credits:6,avail:{}},
+{id:'i3',nameEn:'Dr. Omar Khalil',nameAr:'د. عمر خليل',dept:'cs',courses:['CSC350'],credits:3,avail:{}},
+{id:'i4',nameEn:'Dr. Rania Saad',nameAr:'د. رانية سعد',dept:'cs',courses:['CSC410'],credits:3,avail:{}},
+{id:'i5',nameEn:'Dr. Hassan Nassar',nameAr:'د. حسن نصار',dept:'math',courses:['MTH201'],credits:3,avail:{}},
+{id:'i6',nameEn:'Dr. Maya Farah',nameAr:'د. مايا فرح',dept:'math',courses:['MTH301'],credits:3,avail:{}},
+{id:'i7',nameEn:'Dr. Karim Taha',nameAr:'د. كريم طه',dept:'eng',courses:['ENG201'],credits:3,avail:{}},
+{id:'i8',nameEn:'Dr. Sara Rahhal',nameAr:'د. سارة رحال',dept:'eng',courses:['ENG310'],credits:3,avail:{}},
+];
+// Generate availability
+const DAYS=['mon','tue','wed','thu','fri'];
+const HOURS=['08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00'];
+INSTRUCTORS.forEach(ins=>{
+  ins.avail={};
+  DAYS.forEach(d=>{ins.avail[d]={};HOURS.forEach(h=>{ins.avail[d][h]=Math.random()>0.25?'available':(Math.random()>0.5?'preferred':'unavailable');});});
+});
+let USERS=[
+{id:'2024-0142',nameEn:'Ahmad Hassan',nameAr:'أحمد حسن',email:'ahmad.hassan@lu.edu.lb',role:'student',dept:'cs',active:true},
+{id:'2024-0188',nameEn:'Lina Karam',nameAr:'لينا كرم',email:'lina.karam@lu.edu.lb',role:'student',dept:'cs',active:true},
+{id:'2024-0201',nameEn:'Omar Fayed',nameAr:'عمر فايد',email:'omar.fayed@lu.edu.lb',role:'student',dept:'math',active:true},
+{id:'2024-0055',nameEn:'Sara Mourad',nameAr:'سارة مراد',email:'sara.mourad@lu.edu.lb',role:'student',dept:'eng',active:true},
+{id:'2024-0312',nameEn:'Khaled Rashed',nameAr:'خالد راشد',email:'khaled.rashed@lu.edu.lb',role:'student',dept:'cs',active:false},
+{id:'2024-0099',nameEn:'Nour Haidar',nameAr:'نور حيدر',email:'nour.haidar@lu.edu.lb',role:'student',dept:'math',active:true},
+{id:'INS-001',nameEn:'Dr. Ahmad Mansour',nameAr:'د. أحمد منصور',email:'a.mansour@lu.edu.lb',role:'instructor',dept:'cs',active:true},
+{id:'INS-002',nameEn:'Dr. Lina Haddad',nameAr:'د. لينا حداد',email:'l.haddad@lu.edu.lb',role:'instructor',dept:'cs',active:true},
+{id:'INS-003',nameEn:'Dr. Omar Khalil',nameAr:'د. عمر خليل',email:'o.khalil@lu.edu.lb',role:'instructor',dept:'cs',active:true},
+{id:'INS-004',nameEn:'Dr. Hassan Nassar',nameAr:'د. حسن نصار',email:'h.nassar@lu.edu.lb',role:'instructor',dept:'math',active:true},
+{id:'INS-005',nameEn:'Dr. Maya Farah',nameAr:'د. مايا فرح',email:'m.farah@lu.edu.lb',role:'instructor',dept:'math',active:true},
+{id:'ADM-001',nameEn:'Admin User',nameAr:'المدير',email:'admin@lu.edu.lb',role:'admin',dept:'cs',active:true},
+{id:'EMP-001',nameEn:'Hani Saleh',nameAr:'هاني صالح',email:'h.saleh@lu.edu.lb',role:'employee',dept:'cs',active:true},
+{id:'EMP-002',nameEn:'Diana Khoury',nameAr:'ديانا خوري',email:'d.khoury@lu.edu.lb',role:'employee',dept:'math',active:true},
+{id:'2024-0400',nameEn:'Ali Moukalled',nameAr:'علي مقلد',email:'ali.moukalled@lu.edu.lb',role:'student',dept:'eng',active:true},
+];
+let AUDIT_LOGS=[
+{ts:'2026-06-15 14:22:31',user:'Admin',role:'admin',action:'Schedule generated',details:'Fall 2026 — CS Department — 47 sections',cat:'schedule'},
+{ts:'2026-06-15 11:05:00',user:'Dr. Haddad',role:'instructor',action:'Availability updated',details:'Wed 10:00–12:00 blocked',cat:'user'},
+{ts:'2026-06-14 16:30:12',user:'Admin',role:'admin',action:'Announcement published',details:'Fall 2026 registration open',cat:'system'},
+{ts:'2026-06-14 10:15:44',user:'Admin',role:'admin',action:'Room added',details:'D201 — 80 seats — Lecture',cat:'system'},
+{ts:'2026-06-13 09:00:00',user:'System',role:'system',action:'Feedback form opened',details:'CSC310 mid-semester evaluation',cat:'feedback'},
+{ts:'2026-06-13 08:45:22',user:'Dr. Mansour',role:'instructor',action:'Course updated',details:'CSC310 — Section B added',cat:'schedule'},
+{ts:'2026-06-12 17:00:00',user:'Admin',role:'admin',action:'User imported',details:'15 students via CSV upload',cat:'user'},
+{ts:'2026-06-12 14:30:10',user:'Admin',role:'admin',action:'Schedule generated',details:'Spring 2027 — Math Department — 12 sections',cat:'schedule'},
+{ts:'2026-06-12 11:20:00',user:'Dr. Saad',role:'instructor',action:'Availability updated',details:'Thu 08:00–10:00 preferred',cat:'user'},
+{ts:'2026-06-11 15:45:33',user:'Admin',role:'admin',action:'Announcement created',details:'Draft: Exam schedule update',cat:'system'},
+{ts:'2026-06-11 10:00:00',user:'System',role:'system',action:'Backup completed',details:'Full database backup — 2.3GB',cat:'system'},
+{ts:'2026-06-10 16:22:00',user:'Admin',role:'admin',action:'User deactivated',details:'Khaled Rashed — 2024-0312',cat:'user'},
+{ts:'2026-06-10 13:10:45',user:'Dr. Khalil',role:'instructor',action:'Grade submitted',details:'CSC350 — Section A — 28 students',cat:'feedback'},
+{ts:'2026-06-10 09:30:00',user:'Admin',role:'admin',action:'Room modified',details:'Lab3 — Equipment: Computers added',cat:'system'},
+{ts:'2026-06-09 14:00:00',user:'System',role:'system',action:'Login detected',details:'Admin login from 192.168.1.50',cat:'system'},
+{ts:'2026-06-09 11:45:12',user:'Admin',role:'admin',action:'Schedule conflict resolved',details:'CSC310-A & MTH201-B — Room swap applied',cat:'schedule'},
+{ts:'2026-06-08 16:30:00',user:'Dr. Farah',role:'instructor',action:'Availability updated',details:'Fri fully unavailable',cat:'user'},
+{ts:'2026-06-08 10:00:00',user:'System',role:'system',action:'Feedback form closed',details:'CSC320 final evaluation — 35 responses',cat:'feedback'},
+{ts:'2026-06-07 13:20:00',user:'Admin',role:'admin',action:'Course deactivated',details:'ENG110 — Low enrollment',cat:'schedule'},
+{ts:'2026-06-07 08:00:00',user:'System',role:'system',action:'System maintenance',details:'Scheduled restart completed',cat:'system'},
+];
+let ANNOUNCEMENTS=[
+{id:'a1',title:'Fall 2026 Registration Open',titleAr:'التسجيل لخريف 2026 مفتوح',body:'Registration for Fall 2026 semester begins June 20.',bodyAr:'يبدأ التسجيل لفصل خريف 2026 في 20 حزيران.',audience:'allStudents',date:'2026-06-14',status:'published'},
+{id:'a2',title:'Exam Schedule Update',titleAr:'تحديث جدول الامتحانات',body:'Final exam dates have been moved to July 5-15.',bodyAr:'تم نقل مواعيد الامتحانات النهائية إلى 5-15 تموز.',audience:'everyone',date:'2026-06-20',status:'scheduled'},
+{id:'a3',title:'New Lab Equipment',titleAr:'معدات مختبر جديدة',body:'Lab3 has been upgraded with new workstations.',bodyAr:'تم تحديث المختبر 3 بمحطات عمل جديدة.',audience:'csDept',date:'2026-06-10',status:'published'},
+{id:'a4',title:'Faculty Meeting',titleAr:'اجتماع هيئة التدريس',body:'Monthly faculty meeting on June 25 at 2 PM.',bodyAr:'الاجتماع الشهري لهيئة التدريس في 25 حزيران الساعة 2 ظهراً.',audience:'instructorsOnly',date:'2026-06-25',status:'scheduled'},
+{id:'a5',title:'Maintenance Notice',titleAr:'إشعار صيانة',body:'System maintenance planned for June 22.',bodyAr:'صيانة مخطط لها في 22 حزيران.',audience:'everyone',date:'',status:'draft'},
+];
+const NOTIFS=[
+{text:'3 schedule conflicts need resolution',textAr:'3 تعارضات تحتاج حلاً',time:'2 min ago',timeAr:'منذ دقيقتين'},
+{text:'Dr. Haddad updated availability',textAr:'د. حداد حدّثت توفرها',time:'1 hr ago',timeAr:'منذ ساعة'},
+{text:'Feedback form responses: 35 new',textAr:'ردود نموذج التقييم: 35 جديدة',time:'3 hrs ago',timeAr:'منذ 3 ساعات'},
+];
+
+// ==================== STATE ====================
+const state={
+  lang:'en',dark:false,sbOpen:true,activePanel:'dashboard',
+  schedSemester:'fall2026',schedDept:'cs',schedLoaded:false,schedGenerated:false,schedGenerating:false,
+  schedConflicts:[
+    {id:'c1',type:'room',desc_en:'CSC310-A & MTH201-B both assigned to B204 at Mon 10:00',desc_ar:'CSC310-A و MTH201-B معيّنتان في B204 الإثنين 10:00',fix_en:'Move MTH201-B to A101 (available, same capacity)',fix_ar:'نقل MTH201-B إلى A101 (متاحة، نفس السعة)',resolved:false},
+    {id:'c2',type:'instructor',desc_en:'Dr. Mansour double-booked Thu 09:00',desc_ar:'د. منصور محجوز مرتين الخميس 09:00',fix_en:'Move CSC420-A to Thu 11:00 (Dr. Mansour available)',fix_ar:'نقل CSC420-A إلى الخميس 11:00 (د. منصور متاح)',resolved:false},
+    {id:'c3',type:'group',desc_en:'Group CS-3 overlapping CSC350 & ENG201 on Wed 10:00',desc_ar:'المجموعة CS-3 تداخل CSC350 و ENG201 الأربعاء 10:00',fix_en:'Move ENG201-A to Wed 14:00 (no group conflicts)',fix_ar:'نقل ENG201-A إلى الأربعاء 14:00 (بدون تعارض مجموعات)',resolved:false},
+  ],
+  selectedRoom:null,selectedInstructor:null,
+  analyticsSemester:'all',analyticsDept:'all',analyticsTab:'charts',
+  sentimentSemester:'all',
+  userRoleFilter:'all',
+  modalOpen:null,
+  notifsOpen:false,
+  schedSubTab:'generate',selectedIssue:null,equipFilter:'all',equipRoom:'all',showNewIssue:false,newIssue:{room:'',title:'',desc:'',priority:'medium'},
+  scheduleView:'weekly', // 'daily' or 'weekly'
+  saving:false,editingCourse:null,editingUser:null,
+  reportIssueModalOpen:false,
+  currentUser:null,adminData:null,adminLoading:false,adminError:'',adminWarning:'',tempPasswordInfo:null,
+};
+
+// ==================== GENERATED SCHEDULE DATA ====================
+const SCHED_COLORS=['#D82018','#085838','#1D6FA3','#D4890A','#7C3AED','#E85D04','#0077B6','#606C38','#DC2F6D','#457B9D'];
+function genScheduleData(){
+  const slots=[];
+  const assignments=[
+    {code:'CSC310',sec:'A',instr:'Dr. Mansour',room:'B204',day:0,hour:2,color:SCHED_COLORS[0]},
+    {code:'CSC310',sec:'B',instr:'Dr. Mansour',room:'B310',day:2,hour:2,color:SCHED_COLORS[0]},
+    {code:'CSC320',sec:'A',instr:'Dr. Haddad',room:'C105',day:1,hour:1,color:SCHED_COLORS[1]},
+    {code:'CSC350',sec:'A',instr:'Dr. Khalil',room:'Lab3',day:2,hour:3,color:SCHED_COLORS[2]},
+    {code:'CSC350',sec:'B',instr:'Dr. Khalil',room:'Lab1',day:3,hour:3,color:SCHED_COLORS[2]},
+    {code:'CSC410',sec:'A',instr:'Dr. Saad',room:'Lab2',day:1,hour:4,color:SCHED_COLORS[3]},
+    {code:'CSC420',sec:'A',instr:'Dr. Mansour',room:'D201',day:3,hour:1,color:SCHED_COLORS[4]},
+    {code:'MTH201',sec:'A',instr:'Dr. Nassar',room:'A101',day:0,hour:0,color:SCHED_COLORS[5]},
+    {code:'MTH201',sec:'B',instr:'Dr. Nassar',room:'B204',day:0,hour:2,color:SCHED_COLORS[5],conflict:true},
+    {code:'MTH301',sec:'A',instr:'Dr. Farah',room:'B310',day:4,hour:1,color:SCHED_COLORS[6]},
+    {code:'CSC330',sec:'A',instr:'Dr. Haddad',room:'D201',day:0,hour:4,color:SCHED_COLORS[7]},
+    {code:'ENG201',sec:'A',instr:'Dr. Taha',room:'C105',day:2,hour:2,color:SCHED_COLORS[8]},
+    {code:'ENG310',sec:'A',instr:'Dr. Rahhal',room:'C105',day:4,hour:3,color:SCHED_COLORS[9]},
+  ];
+  return assignments;
+}
+// Room occupancy map
+function genRoomOccupancy(){
+  const occ={};
+  ROOMS.forEach(r=>{
+    occ[r.id]={};
+    DAYS.forEach(d=>{occ[r.id][d]={};HOURS.forEach(h=>{occ[r.id][d][h]=null;});});
+  });
+  Object.entries(ROOM_SCHED).forEach(([roomId,byDay])=>{
+    if(!occ[roomId])return;
+    DAYS.forEach(day=>{
+      (Array.isArray(byDay?.[day])?byDay[day]:[]).forEach(slot=>{
+        const hour=String(slot.s||slot.startTime||'').slice(0,5);
+        if(occ[roomId]?.[day]&&Object.prototype.hasOwnProperty.call(occ[roomId][day],hour)){
+          occ[roomId][day][hour]=Number(slot.n||0)>0?'partial':'full';
+        }
+      });
+    });
+  });
+  return occ;
+}
+let ROOM_OCC=genRoomOccupancy();
+
+// ==================== ADMIN API DATA ====================
+const ADMIN_ENDPOINTS={
+  dashboard:'/api/admin/dashboard',users:'/api/admin/users',courses:'/api/admin/courses',rooms:'/api/admin/rooms',
+  sections:'/api/admin/sections',registrations:'/api/admin/registrations',announcements:'/api/admin/announcements',
+  events:'/api/admin/events',resources:'/api/admin/resources',auditLogs:'/api/admin/audit-logs',
+};
+
+function esc(value){
+  return String(value??'').replace(/[&<>'"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[ch]));
+}
+function jsArg(value){
+  return JSON.stringify(String(value??'')).replace(/<\/(script)/gi,'<\\/$1');
+}
+function asArray(value){return Array.isArray(value)?value:[];}
+function deptKey(value){
+  const v=String(value||'cs').toLowerCase();
+  if(v.startsWith('math'))return 'math';
+  if(v.startsWith('eng'))return 'eng';
+  return 'cs';
+}
+function roomTypeKey(value){
+  const v=String(value||'lecture').toLowerCase();
+  return ['lecture','lab','amphitheater'].includes(v)?v:'lecture';
+}
+function parseEquipment(value){
+  try{return Array.isArray(value)?value:asArray(JSON.parse(value||'[]'));}
+  catch{return [];}
+}
+function normalizeAdminData(payloads){
+  const dashboard=payloads.dashboard||{};
+  const sections=asArray(payloads.sections?.sections);
+  const registrations=asArray(payloads.registrations?.registrations);
+  const rooms=asArray(payloads.rooms?.rooms).map(room=>({
+    dbId:room.id,id:room.name||`Room ${room.id}`,cap:Number(room.capacity)||0,type:roomTypeKey(room.type),
+    equip:parseEquipment(room.equipmentJson).map(String),status:room.status||'available',occ:[],
+  }));
+  const users=asArray(payloads.users?.users).map(user=>({
+    dbId:user.id,id:user.universityId||String(user.id),nameEn:user.nameEn||'',nameAr:user.nameAr||user.nameEn||'',
+    email:user.email||'',role:user.role||'student',dept:deptKey(user.department),active:Boolean(user.active),
+  }));
+  const instructors=users.filter(user=>user.role==='instructor').map(user=>{
+    const instructorSections=sections.filter(section=>section.instructorId===user.dbId);
+    const codes=[...new Set(instructorSections.map(section=>section.code).filter(Boolean))];
+    return {...user,courses:codes,credits:Math.max(codes.length*3,3),avail:{}};
+  });
+  instructors.forEach(ins=>{
+    ins.avail={};
+    DAYS.forEach(d=>{ins.avail[d]={};HOURS.forEach(h=>{ins.avail[d][h]='available';});});
+  });
+  const regByCode=registrations.reduce((acc,registration)=>{
+    acc[registration.code]=(acc[registration.code]||0)+1;
+    return acc;
+  },{});
+  const sectionByCourse=sections.reduce((acc,section)=>{
+    (acc[section.courseId]||(acc[section.courseId]=[])).push(section);
+    return acc;
+  },{});
+  const courses=asArray(payloads.courses?.courses).map(course=>{
+    const courseSections=sectionByCourse[course.id]||[];
+    return {
+      dbId:course.id,code:course.code||'',nameEn:course.nameEn||'',nameAr:course.nameAr||course.nameEn||'',cr:Number(course.credits)||0,
+      dept:deptKey(course.department),sections:courseSections.map(section=>section.section),roomType:roomTypeKey(course.roomTypeRequired),
+      instr:[...new Set(courseSections.map(section=>section.instructorName).filter(Boolean))].join(', ')||'—',
+      enrolled:regByCode[course.code]||0,cap:courseSections.reduce((sum,section)=>sum+(Number(section.capacity)||0),0)||0,active:Boolean(course.active),
+    };
+  });
+  const roomSchedules={};
+  rooms.forEach(room=>{roomSchedules[room.id]={mon:[],tue:[],wed:[],thu:[],fri:[]};});
+  sections.forEach(section=>{
+    if(!section.room||!section.day||!roomSchedules[section.room]?.[section.day])return;
+    roomSchedules[section.room][section.day].push({
+      s:section.startTime,e:section.endTime,code:section.code,dr:section.instructorName,drAr:section.instructorName,n:section.capacity,
+    });
+  });
+  const announcements=asArray(payloads.announcements?.announcements).map(item=>({
+    id:item.id,title:item.title||'',titleAr:item.title||'',body:item.body||'',bodyAr:item.body||'',
+    audience:item.targetRole==='student'?'allStudents':item.targetRole==='instructor'?'instructorsOnly':item.targetRole==='admin'?'admin':'everyone',
+    date:item.publishDate||'',status:item.status||'draft',
+  }));
+  const auditLogs=asArray(payloads.auditLogs?.auditLogs).map(log=>({
+    ts:log.createdAt||'',user:log.userName||'System',role:'admin',action:log.action||'',details:log.details||'',
+    cat:String(log.action||'system').toLowerCase().includes('schedule')?'schedule':String(log.action||'').toLowerCase().includes('user')?'user':'system',
+  }));
+  return {dashboard,users,courses,rooms,sections,registrations,announcements,events:asArray(payloads.events?.events),resources:asArray(payloads.resources?.resources),auditLogs,instructors,roomSchedules};
+}
+function applyAdminData(data){
+  state.adminData=data;
+  USERS=data.users;COURSES=data.courses;ROOMS=data.rooms;INSTRUCTORS=data.instructors;ANNOUNCEMENTS=data.announcements;AUDIT_LOGS=data.auditLogs;ROOM_SCHED=data.roomSchedules;ROOM_OCC=genRoomOccupancy();
+  if(!ROOMS.some(room=>room.id===state.selectedRoom))state.selectedRoom=ROOMS[0]?.id||null;
+  if(!INSTRUCTORS.some(instructor=>instructor.id===state.selectedInstructor))state.selectedInstructor=null;
+}
+async function loadAdminData(){
+  state.adminLoading=true;state.adminError='';state.adminWarning='';render();
+  const endpointEntries=Object.entries(ADMIN_ENDPOINTS);
+  const results=await Promise.allSettled(endpointEntries.map(([,url])=>api(url)));
+  const payloads={};
+  const failures=[];
+  results.forEach((result,index)=>{
+    const key=endpointEntries[index][0];
+    if(result.status==='fulfilled')payloads[key]=result.value;
+    else failures.push(`${key}: ${result.reason?.message||'request failed'}`);
+  });
+  if(Object.keys(payloads).length>0){
+    applyAdminData(normalizeAdminData(payloads));
+    state.adminWarning=failures.length?`Some admin data could not be loaded: ${failures.join('; ')}`:'';
+  }else{
+    state.adminError=failures.join('; ')||'Failed to load admin data.';
+  }
+  state.adminLoading=false;
+  render();
+}
+
+// ==================== RENDER ENGINE ====================
+function render(){
+  lang=state.lang;
+  document.documentElement.lang=lang;
+  document.documentElement.dir=isRTL()?'rtl':'ltr';
+  if(state.dark)document.documentElement.setAttribute('data-theme','dark');
+  else document.documentElement.removeAttribute('data-theme');
+
+  const app=document.getElementById('app');
+  app.innerHTML=renderSidebar()+`<div class="main-wrap">${renderTopbar()}<div class="panel-area" id="panel-area">${renderPanel()}</div></div>`+renderReportIssueModal()+renderTempPasswordModal();
+
+  if(state.sbOpen)document.querySelector('.sidebar')?.classList.add('open');
+  document.querySelector(`.sb-item[data-panel="${state.activePanel}"]`)?.classList.add('active');
+
+  bindEvents();
+  // Draw charts after DOM is ready
+  requestAnimationFrame(()=>{
+    if(state.activePanel==='analytics')drawAnalyticsCharts();
+    if(state.activePanel==='sentiment')drawSentimentCharts();
+    if(state.activePanel==='instructors'&&state.selectedInstructor)drawWorkloadChart();
+  });
+}
+
+// ==================== SIDEBAR ====================
+function renderSidebar(){
+  const items=[
+    ['dashboard','dashboard'],['schedule','schedule'],
+    ['roomSchedules','schedule'],['rooms','rooms'],['courses','courses'],
+    ['instructors','instructors'],['equipmentMgmt','equipment'],['issueReports','alert'],
+    ['analytics','analytics'],['sentiment','sentiment'],
+    ['announcements','announcements'],['users','users'],['audit','audit'],
+  ];
+  const bottom=[['settings','settings'],['logout','logout']];
+  return `<nav class="sidebar${state.sbOpen?' open':''}" id="sidebar">
+    <div class="sb-logo" onclick="toggleSidebar()">${renderLogo()}<span>LU Scheduler</span></div>
+    <div class="sb-nav">${items.map(([key,ic])=>`<div class="sb-item${state.activePanel===key?' active':''}" data-panel="${key}">${icon(ic)} <span>${t(key)}</span></div>`).join('')}
+      <div class="sb-sep"></div>
+      ${bottom.map(([key,ic])=>`<div class="sb-item" data-panel="${key}">${icon(ic)} <span>${t(key)}</span></div>`).join('')}
+    </div>
+    <div class="sb-toggle" onclick="toggleSidebar()">${icon(isRTL()?'chevR':'chevL',16)}</div>
+  </nav>`;
+}
+function renderLogo(){
+  return `<svg width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="#085838"/><text x="16" y="20" text-anchor="middle" fill="#fff" font-family="Cairo" font-size="12" font-weight="700">LU</text></svg>`;
+}
+
+// ==================== TOPBAR ====================
+function renderTopbar(){
+  const userName=state.currentUser?.nameEn||state.currentUser?.email||(lang==='ar'?'المدير':'Admin');
+  const initial=esc(userName).trim().charAt(0).toUpperCase()||'A';
+  return `<div class="topbar">
+    <div class="search-box">${icon('search',18)}<input placeholder="${t('search')}" id="global-search"></div>
+    <div class="tb-spacer"></div>
+    <button class="pill-btn${state.lang==='ar'?' active':''}" onclick="toggleLang()">ع / EN</button>
+    <button class="icon-btn" onclick="toggleDark()" title="Theme">${icon(state.dark?'sun':'moon',18)}</button>
+    <div style="position:relative">
+      <button class="icon-btn" onclick="toggleNotifs()">${icon('bell',18)}<span class="notif-dot"></span></button>
+      ${state.notifsOpen?renderNotifDropdown():''}
+    </div>
+    <div class="user-chip"><div class="user-avatar">${esc(initial)}</div><span>${esc(userName)}</span></div>
+  </div>`;
+}
+function renderNotifDropdown(){
+  return `<div style="position:absolute;top:48px;${isRTL()?'left':'right'}:0;width:280px;background:var(--card);border:1px solid var(--brd);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,0.12);z-index:200;padding:12px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <span style="font-size:12px;font-weight:700;color:var(--t1);">${t('notifTitle')}</span>
+      <span style="font-size:10px;color:var(--red);cursor:pointer;">${t('markRead')}</span>
+    </div>
+    ${NOTIFS.map(n=>`<div style="padding:8px 0;border-bottom:1px solid var(--brd-l);font-size:12px;color:var(--t2);">${lang==='ar'?n.textAr:n.text}<div style="font-size:10px;color:var(--t3);margin-top:2px;">${lang==='ar'?n.timeAr:n.time}</div></div>`).join('')}
+  </div>`;
+}
+
+// ==================== PANEL ROUTER ====================
+function renderPanel(){
+  const panels={
+    dashboard:renderDashboard,schedule:renderScheduleEngine,rooms:renderRooms,
+    roomSchedules:renderRoomSchedules,equipmentMgmt:renderEquipmentMgmt,issueReports:renderIssueReports,
+    courses:renderCourses,instructors:renderInstructorsPanel,analytics:renderAnalytics,
+    sentiment:renderSentiment,announcements:renderAnnouncements,users:renderUsersPanel,
+    audit:renderAuditLogs,settings:renderSettings,
+  };
+  const fn=panels[state.activePanel]||renderDashboard;
+  const status=state.adminError?`<div class="card" style="margin-bottom:12px;color:var(--red-t);font-size:12px;">${esc(state.adminError)}</div>`:state.adminWarning?`<div class="card" style="margin-bottom:12px;color:var(--wrn-t);font-size:12px;">${esc(state.adminWarning)}</div>`:state.adminLoading?`<div class="card" style="margin-bottom:12px;color:var(--t2);font-size:12px;">Loading admin data…</div>`:'';
+  return `<div id="p-${state.activePanel}" style="height:100%;overflow:hidden;">${status}${fn()}</div>`;
+}
+
+// ==================== PANEL 1: DASHBOARD ====================
+function renderDashboard(){
+  const dashboardStats=state.adminData?.dashboard?.stats||{};
+  const stats=[
+    {val:dashboardStats.courses??COURSES.filter(c=>c.active).length,lbl:'totalCourses',icon:'courses',cls:'blu-i'},
+    {val:INSTRUCTORS.filter(i=>i.active!==false).length,lbl:'activeInstructors',icon:'instructors',cls:'grn-i'},
+    {val:dashboardStats.rooms??ROOMS.filter(r=>r.status==='available').length,lbl:'availableRooms',icon:'rooms',cls:'blu-i'},
+    {val:3,lbl:'pendingConflicts',icon:'alert',cls:'wrn-i'},
+  ];
+  const conflicts=state.schedConflicts.filter(c=>!c.resolved);
+  const upcomingEvents=asArray(state.adminData?.events).slice(0,3);
+  return `<div class="dash-layout">
+    <div>
+      <div style="margin-bottom:12px;font-size:16px;font-weight:700;color:var(--t1);">${t('welcome')}</div>
+        <div class="stat-strip">${stats.map(s=>`<div class="card stat-card">
+        <div class="stat-icon ${s.cls}">${icon(s.icon,22)}</div>
+        <div><div class="stat-val">${esc(s.val)}</div><div class="stat-lbl">${t(s.lbl)}</div></div>
+      </div>`).join('')}</div>
+    </div>
+    <div class="dash-row r2">
+      <div class="card flex-col">
+        <div class="card-header"><span class="card-title">${t('schedStatus')}</span><span class="card-actions"><button class="pill-btn red" onclick="nav('schedule')">${t('generate')}</button></span></div>
+        <div style="font-size:12px;color:var(--t2);display:flex;flex-direction:column;gap:8px;">
+          <div>${t('lastGenerated')}: <strong>June 10, 2026</strong></div>
+          <div>${t('sectionsScheduled')}: <strong>142</strong></div>
+          <div>${t('conflictFree')}: <strong style="color:var(--grn-t)">96.2%</strong></div>
+          <div class="progress-bar" style="margin-top:4px;"><div class="progress-fill" style="width:96.2%;background:var(--grn);"></div></div>
+        </div>
+      </div>
+      <div class="card flex-col">
+        <div class="card-header"><span class="card-title">${t('recentConflicts')}</span><span class="card-actions"><button class="pill-btn" onclick="nav('schedule')">${t('viewAll')}</button></span></div>
+        <div class="scrollable" style="font-size:12px;">
+          ${conflicts.map(c=>`<div style="padding:8px 0;border-bottom:1px solid var(--brd-l);display:flex;flex-direction:column;gap:4px;">
+            <span class="badge wrn">${t(c.type==='room'?'roomConflict':c.type==='instructor'?'instrConflict':'groupConflict')}</span>
+            <span style="color:var(--t2);">${lang==='ar'?c.desc_ar:c.desc_en}</span>
+          </div>`).join('')}
+        </div>
+      </div>
+      <div class="card flex-col">
+        <div class="card-header"><span class="card-title">${t('quickActions')}</span></div>
+        <div class="quick-grid" style="flex:1;">
+          <button class="quick-btn" onclick="nav('schedule')" style="color:var(--red-t);">${icon('play',22)}${t('genSchedule')}</button>
+          <button class="quick-btn" onclick="nav('announcements')" style="color:var(--blu-t);">${icon('announcements',22)}${t('addAnnouncement')}</button>
+          <button class="quick-btn" onclick="nav('rooms')" style="color:var(--grn-t);">${icon('rooms',22)}${t('manageRooms')}</button>
+          <button class="quick-btn" onclick="nav('users')" style="color:var(--wrn-t);">${icon('upload',22)}${t('importUsers')}</button>
+        </div>
+      </div>
+    </div>
+    <div class="dash-row r3">
+      <div class="card flex-col" style="overflow:hidden;">
+        <div class="card-header"><span class="card-title">${t('recentAudit')}</span><span class="card-actions"><button class="pill-btn" onclick="nav('audit')">${t('viewAll')}</button></span></div>
+        <div class="scrollable"><table class="data-tbl"><thead><tr><th>${t('timestamp')}</th><th>${t('user')}</th><th>${t('action')}</th><th>${t('details')}</th></tr></thead><tbody>
+          ${AUDIT_LOGS.slice(0,5).map(l=>`<tr><td style="white-space:nowrap;font-size:11px;">${esc(String(l.ts).slice(5,16))}</td><td><span class="badge ${l.role==='admin'?'red':l.role==='instructor'?'purple':'gray'}">${esc(l.user)}</span></td><td style="color:var(--t1);font-weight:500;">${esc(l.action)}</td><td>${esc(l.details)}</td></tr>`).join('')}
+        </tbody></table></div>
+      </div>
+      <div class="card flex-col">
+        <div class="card-header"><span class="card-title">${t('upcoming')}</span></div>
+        <div style="font-size:12px;color:var(--t2);display:flex;flex-direction:column;gap:10px;">
+          ${(upcomingEvents.length?upcomingEvents:[{eventDate:'Jun 20',title:'Fall 2026 registration opens'},{eventDate:'Jun 25',title:'Faculty meeting'},{eventDate:'Jul 5',title:'Final exams begin'}]).map((event,index)=>`<div style="display:flex;gap:8px;align-items:start;"><span class="badge ${index===0?'blu':index===1?'wrn':'red'}">${esc(String(event.eventDate||'').slice(5)||event.eventDate)}</span><span>${esc(event.title)}</span></div>`).join('')}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ==================== PANEL 2: SCHEDULE ENGINE ====================
+function renderScheduleEngine(){
+  const subTabs=['generate','conflicts','history'];
+  return `<div class="panel-full">
+    <div class="card-header" style="padding-bottom:4px;">
+      <span class="card-title" style="font-size:13px;">${t('schedEngine')}</span>
+      <span class="card-actions">${subTabs.map(st=>`<button class="pill-btn${state.schedSubTab===st?' active':''}" onclick="state.schedSubTab='${st}';render()">${t(st==='generate'?'generate':st==='conflicts'?'conflicts':'history')}</button>`).join('')}</span>
+    </div>
+    <div class="panel-body" style="overflow:hidden;">
+      ${state.schedSubTab==='generate'?renderSchedGenerate():state.schedSubTab==='conflicts'?renderSchedConflicts():renderSchedHistory()}
+    </div>
+  </div>`;
+}
+function renderSchedGenerate(){
+  return `<div class="grid-23" style="height:100%;">
+    <div class="flex-col" style="overflow:hidden;">
+      <div class="card" style="flex-shrink:0;">
+        <div class="card-header"><span class="card-title">${t('configuration')}</span></div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;">
+          <div class="form-group" style="margin:0;flex:1;min-width:140px;">
+            <label>${t('semester')}</label>
+            <select class="form-input" onchange="state.schedSemester=this.value"><option value="fall2026">${t('fall2026')}</option><option value="spring2027">${t('spring2027')}</option></select>
+          </div>
+          <div class="form-group" style="margin:0;flex:1;min-width:140px;">
+            <label>${t('department')}</label>
+            <select class="form-input" onchange="state.schedDept=this.value"><option value="cs">${t('computerScience')}</option><option value="math">${t('mathematics')}</option><option value="eng">${t('engineering')}</option></select>
+          </div>
+          <button class="pill-btn blu" onclick="loadConstraints()">${t('loadConstraints')}</button>
+        </div>
+      </div>
+      ${state.schedLoaded?`<div class="card" style="flex-shrink:0;">
+        <div class="card-header"><span class="card-title">${t('constraintsSummary')}</span></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;font-size:12px;color:var(--t2);">
+          <div>${t('instructorsLoaded')}: <strong>23</strong></div>
+          <div>${t('coursesToSchedule')}: <strong>47 sections</strong></div>
+          <div>${t('roomsAvailable')}: <strong>15</strong></div>
+          <div>${t('availSlots')}: <strong>184</strong></div>
+          <div>${t('groupConstraints')}: <strong>12</strong></div>
+        </div>
+        ${!state.schedGenerated&&!state.schedGenerating?`<button class="pill-btn red" style="margin-top:12px;padding:12px 28px;font-size:14px;" onclick="generateSchedule()">${icon('play',16)} ${t('generateSchedule')}</button>`:''}
+        ${state.schedGenerating?`<div style="margin-top:12px;"><div style="font-size:12px;color:var(--wrn-t);font-weight:600;">${t('generating')}</div><div class="gen-progress"><div class="gen-progress-bar${state.schedGenerating?' running':''}"></div></div></div>`:''}
+      </div>`:''}
+      ${state.schedGenerated?renderScheduleTable():'<div style="flex:1;"></div>'}
+    </div>
+    <div class="flex-col" style="overflow-y:auto;">
+      ${state.schedGenerated?renderConflictReport():`<div class="card" style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--t3);font-size:13px;text-align:center;padding:40px;">${t('loadConstraints')} → ${t('generateSchedule')}</div>`}
+    </div>
+  </div>`;
+}
+function renderScheduleTable(){
+  const data=genScheduleData();
+  const dayLabels=[t('mon'),t('tue'),t('wed'),t('thu'),t('fri')];
+  const isDark=state.dark;
+  const today=new Date().getDay(); // 0=Sun, 1=Mon, ..., 5=Fri
+  const todayIndex=today===0?-1:today-1; // Convert to 0=Mon, 1=Tue, ..., 4=Fri, -1 for weekend
+
+  return `<div class="card scrollable" style="flex:1;overflow:auto;">
+    <div class="card-header">
+      <span class="card-title">${t('fall2026')} — ${t('computerScience')}</span>
+      <span class="card-actions">
+        <button class="pill-btn${state.scheduleView==='daily'?' active':''}" onclick="setScheduleView('daily')">${t('daily')}</button>
+        <button class="pill-btn${state.scheduleView==='weekly'?' active':''}" onclick="setScheduleView('weekly')">${t('weekly')}</button>
+      </span>
+    </div>
+    ${state.scheduleView==='weekly'?`
+      <div class="sched-grid" style="grid-template-columns:56px repeat(5,1fr);grid-template-rows:auto repeat(8,minmax(36px,1fr));min-width:500px;">
+        <div class="heat-hdr"></div>${dayLabels.map(d=>`<div class="heat-hdr">${d}</div>`).join('')}
+        ${HOURS.map((h,hi)=>{
+          let row=`<div class="heat-hdr" style="font-size:10px;">${h}</div>`;
+          for(let di=0;di<5;di++){
+            const a=data.find(x=>x.day===di&&x.hour===hi);
+            if(a){
+              const bgAlpha=isDark?'40':'18';
+              row+=`<div class="sched-cell${a.conflict?' conflict':''}" style="background:${a.color}${bgAlpha};border-color:${a.conflict?'var(--red-t)':a.color+'50'};border-width:1px;border-style:solid;">
+                <div class="course-code" style="color:${isDark?'#fff':a.color};">${a.code}-${a.sec}</div>
+                <div class="course-info">${a.instr}</div>
+                <div class="course-info">${a.room}</div>
+              </div>`;
+            } else {
+              row+=`<div class="sched-cell" style="background:var(--input-bg);opacity:0.4;"></div>`;
+            }
+          }
+          return row;
+        }).join('')}
+      </div>
+    `:`
+      <div style="padding:16px;">
+        ${todayIndex===-1?`<div style="text-align:center;padding:40px;color:var(--t3);">${t('noClasses')||'No classes scheduled today'}</div>`:`
+          <table class="data-tbl" style="width:100%;">
+            <thead><tr><th style="width:80px">${t('time')||'Time'}</th><th>${t('course')||'Course'}</th><th>${t('instructor')||'Instructor'}</th><th>${t('room')||'Room'}</th></tr></thead>
+            <tbody>
+              ${HOURS.map((h,hi)=>{
+                const a=data.find(x=>x.day===todayIndex&&x.hour===hi);
+                if(!a)return '';
+                const bgAlpha=isDark?'40':'18';
+                return `<tr style="background:${a.color}${bgAlpha};">
+                  <td style="font-weight:600;color:var(--t1)">${h}</td>
+                  <td><span style="font-weight:700;color:${a.color}">${a.code}-${a.sec}</span></td>
+                  <td style="color:var(--t2)">${a.instr}</td>
+                  <td style="color:var(--t2)">${a.room}</td>
+                </tr>`;
+              }).filter(x=>x).join('')}
+            </tbody>
+          </table>
+        `}
+      </div>
+    `}
+  </div>`;
+}
+function renderConflictReport(){
+  const unresolved=state.schedConflicts.filter(c=>!c.resolved);
+  const allResolved=unresolved.length===0;
+  return `<div class="card flex-col" style="overflow-y:auto;">
+    <div class="card-header"><span class="card-title">${t('conflictReport')}</span>
+      ${!allResolved?`<span class="badge red">${t('conflictsFound')}: ${unresolved.length}</span>`:`<span class="badge grn">✓ ${t('schedConflictFree')}</span>`}
+    </div>
+    ${allResolved?`<div style="text-align:center;padding:24px;color:var(--grn-t);font-size:14px;font-weight:600;">✓ ${t('schedConflictFree')}</div>`:''}
+    ${state.schedConflicts.map(c=>`<div style="padding:10px 0;border-bottom:1px solid var(--brd-l);${c.resolved?'opacity:0.5;':''}">
+      <div style="display:flex;gap:6px;align-items:center;margin-bottom:4px;">
+        <span class="badge ${c.type==='room'?'wrn':c.type==='instructor'?'red':'blu'}">${t(c.type==='room'?'roomConflict':c.type==='instructor'?'instrConflict':'groupConflict')}</span>
+        ${c.resolved?'<span class="badge grn">✓</span>':''}
+      </div>
+      <div style="font-size:12px;color:var(--t2);margin-bottom:6px;">${lang==='ar'?c.desc_ar:c.desc_en}</div>
+      ${!c.resolved?`<div class="suggestion-box">
+        <div class="sug-label">${t('aiSuggestion')}</div>
+        <div class="sug-text">${lang==='ar'?c.fix_ar:c.fix_en}</div>
+        <div style="margin-top:8px;display:flex;gap:6px;">
+          <button class="pill-btn grn" onclick="resolveConflict('${c.id}')">${t('applyFix')}</button>
+          <button class="pill-btn" onclick="resolveConflict('${c.id}')">${t('ignore')}</button>
+        </div>
+      </div>`:''}
+    </div>`).join('')}
+  </div>`;
+}
+function renderSchedConflicts(){
+  return `<div style="height:100%;overflow-y:auto;padding:4px;">${renderConflictReport()}</div>`;
+}
+function renderSchedHistory(){
+  const histLogs=AUDIT_LOGS.filter(l=>l.cat==='schedule');
+  return `<div class="card" style="height:100%;overflow-y:auto;">
+    <div class="card-header"><span class="card-title">${t('history')}</span></div>
+    <table class="data-tbl"><thead><tr><th>${t('timestamp')}</th><th>${t('user')}</th><th>${t('action')}</th><th>${t('details')}</th></tr></thead><tbody>
+      ${histLogs.map(l=>`<tr><td style="white-space:nowrap;">${esc(l.ts)}</td><td>${esc(l.user)}</td><td style="font-weight:500;">${esc(l.action)}</td><td>${esc(l.details)}</td></tr>`).join('')}
+    </tbody></table>
+  </div>`;
+}
+
+// ==================== PANEL 3: ROOMS ====================
+function renderRooms(){
+  const sel=state.selectedRoom;
+  return `<div class="panel-full">
+    <div class="card-header">
+      <span class="card-title">${t('rooms')}</span>
+      <span class="card-actions">
+        <button class="pill-btn red" onclick="openModal('addRoom')">${icon('plus',14)} ${t('addRoom')}</button>
+      </span>
+    </div>
+    <div class="grid-2 panel-body">
+      <div class="card scrollable" style="overflow-y:auto;">
+        ${ROOMS.map(r=>{
+          const isSel=sel===r.id;
+          return `<div style="padding:10px;border-bottom:1px solid var(--brd-l);cursor:pointer;border-radius:8px;${isSel?'background:var(--red-bg);border:1px solid var(--red);':''}" onclick="state.selectedRoom=${jsArg(r.id)};render()">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-weight:700;font-size:14px;color:var(--t1);">${esc(r.id)}</span>
+              <span class="badge ${r.status==='available'?'grn':'red'}">${r.status==='available'?t('available'):esc(r.status)}</span>
+            </div>
+            <div style="font-size:11px;color:var(--t3);margin-top:2px;">${esc(r.cap)} ${t('seats')} · <span class="badge gray" style="padding:2px 6px;">${t(r.type)}</span></div>
+            <div style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap;">${r.equip.map(e=>`<span class="badge blu" style="font-size:10px;padding:2px 6px;">${esc(t(e)||e)}</span>`).join('')}</div>
+          </div>`;
+        }).join('')}
+      </div>
+      <div class="card flex-col">
+        <div class="card-header"><span class="card-title">${t('roomUtilization')}${sel?' — '+esc(sel):''}</span></div>
+        ${sel?renderRoomHeatmap(sel):`<div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--t3);font-size:12px;">${t('noSelection')}</div>`}
+        <div style="display:flex;gap:12px;font-size:10px;margin-top:8px;">
+          <span style="display:flex;align-items:center;gap:4px;"><span style="width:12px;height:12px;border-radius:3px;background:var(--grn-bg);border:1px solid var(--grn);"></span>${t('free')}</span>
+          <span style="display:flex;align-items:center;gap:4px;"><span style="width:12px;height:12px;border-radius:3px;background:var(--wrn-bg);border:1px solid var(--wrn);"></span>${t('partiallyBooked')}</span>
+          <span style="display:flex;align-items:center;gap:4px;"><span style="width:12px;height:12px;border-radius:3px;background:var(--red-bg);border:1px solid var(--red);"></span>${t('fullyBooked')}</span>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+function renderRoomHeatmap(roomId){
+  const dayLabels=[t('mon'),t('tue'),t('wed'),t('thu'),t('fri')];
+  const occ=ROOM_OCC[roomId]||{};
+  return `<div class="heat-grid scrollable" style="grid-template-columns:56px repeat(5,1fr);grid-template-rows:auto repeat(8,1fr);flex:1;">
+    <div class="heat-hdr"></div>${dayLabels.map(d=>`<div class="heat-hdr">${d}</div>`).join('')}
+    ${HOURS.map(h=>{
+      let row=`<div class="heat-hdr" style="font-size:10px;">${h}</div>`;
+      DAYS.forEach(d=>{
+        const v=occ[d]?.[h];
+        const bg=v==='full'?'var(--red-bg)':v==='partial'?'var(--wrn-bg)':'var(--grn-bg)';
+        const bdr=v==='full'?'var(--red)':v==='partial'?'var(--wrn)':'var(--grn)';
+        row+=`<div class="heat-cell" style="background:${bg};border:1px solid ${bdr};color:${v==='full'?'var(--red-t)':v==='partial'?'var(--wrn-t)':'var(--grn-t)'};">${v==='full'?'■':v==='partial'?'◧':''}</div>`;
+      });
+      return row;
+    }).join('')}
+  </div>`;
+}
+
+// ==================== PANEL 4: COURSES ====================
+function renderCourses(){
+  return `<div class="panel-full">
+    <div class="card-header">
+      <span class="card-title">${t('courses')}</span>
+      <span class="card-actions">
+        <button class="pill-btn red" onclick="openModal('addCourse')">${icon('plus',14)} ${t('addCourse')}</button>
+        <button class="pill-btn blu" onclick="importCoursesCsv()">${icon('upload',14)} ${t('importCsv')}</button>
+      </span>
+    </div>
+    <div class="card panel-body" style="overflow:auto;">
+      <table class="data-tbl"><thead><tr>
+        <th>${t('courseCode')}</th><th>${t('courseName')}</th><th>${t('credits')}</th>
+        <th>${t('department')}</th><th>${t('sections')}</th><th>${t('roomType')}</th>
+        <th>${t('instructors')}</th><th>${t('enrollment')}</th><th>${t('status')}</th><th></th>
+      </tr></thead><tbody>
+        ${COURSES.map(c=>`<tr>
+          <td style="font-weight:700;color:var(--t1);">${esc(c.code)}</td>
+          <td>${esc(lang==='ar'?c.nameAr:c.nameEn)}</td>
+          <td>${esc(c.cr)}</td>
+          <td>${t(c.dept==='cs'?'computerScience':c.dept==='math'?'mathematics':'engineering')}</td>
+          <td>${esc(c.sections.join(', '))}</td>
+          <td><span class="badge ${c.roomType==='lab'?'purple':'blu'}">${t(c.roomType)}</span></td>
+          <td>${esc(c.instr)}</td>
+          <td>${esc(c.enrolled)}/${esc(c.cap)}</td>
+          <td><span class="badge ${c.active?'grn':'gray'}">${t(c.active?'active':'inactive')}</span></td>
+          <td><button class="pill-btn" style="padding:4px 10px;font-size:10px;" onclick="editCourse(${jsArg(c.code)})">${t('edit')}</button></td>
+        </tr>`).join('')}
+      </tbody></table>
+    </div>
+  </div>`;
+}
+
+// ==================== PANEL 5: INSTRUCTORS ====================
+function renderInstructorsPanel(){
+  const sel=state.selectedInstructor;
+  const selData=INSTRUCTORS.find(i=>i.id===sel);
+  return `<div class="panel-full">
+    <div class="card-header"><span class="card-title">${t('instructors')}</span></div>
+    <div class="grid-2 panel-body">
+      <div class="card scrollable" style="overflow-y:auto;">
+        ${INSTRUCTORS.map(ins=>{
+          const isSel=sel===ins.id;
+          const wl=ins.credits;
+          const wlColor=wl>=15?'var(--red)':wl>=12?'var(--wrn)':'var(--grn)';
+          return `<div style="padding:10px;border-bottom:1px solid var(--brd-l);cursor:pointer;border-radius:8px;${isSel?'background:var(--red-bg);border:1px solid var(--red);':''}" onclick="state.selectedInstructor=${jsArg(ins.id)};render()">
+            <div style="font-weight:600;font-size:13px;color:var(--t1);">${esc(lang==='ar'?ins.nameAr:ins.nameEn)}</div>
+            <div style="font-size:11px;color:var(--t3);">${t(ins.dept==='cs'?'computerScience':ins.dept==='math'?'mathematics':'engineering')} · ${esc(ins.courses.length)} ${t('courses').toLowerCase()} / ${esc(ins.credits)} ${t('credits').toLowerCase()}</div>
+            <div class="progress-bar" style="margin-top:6px;"><div class="progress-fill" style="width:${Math.min(100,wl/18*100)}%;background:${wlColor};"></div></div>
+          </div>`;
+        }).join('')}
+      </div>
+      <div class="flex-col" style="overflow-y:auto;gap:12px;">
+        ${selData?renderInstructorDetail(selData):`<div class="card" style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--t3);font-size:12px;">Select an instructor</div>`}
+      </div>
+    </div>
+  </div>`;
+}
+function renderInstructorDetail(ins){
+  const dayLabels=[t('mon'),t('tue'),t('wed'),t('thu'),t('fri')];
+  return `<div class="card" style="flex-shrink:0;">
+    <div class="card-header"><span class="card-title">${t('availability')} — ${esc(lang==='ar'?ins.nameAr:ins.nameEn)}</span></div>
+    <div class="heat-grid" style="grid-template-columns:52px repeat(5,1fr);grid-template-rows:auto repeat(8,28px);">
+      <div class="heat-hdr"></div>${dayLabels.map(d=>`<div class="heat-hdr">${d}</div>`).join('')}
+      ${HOURS.map(h=>{
+        let row=`<div class="heat-hdr" style="font-size:9px;">${h}</div>`;
+        DAYS.forEach(d=>{
+          const v=ins.avail[d]?.[h]||'available';
+          const bg=v==='unavailable'?'var(--red-bg)':v==='preferred'?'var(--wrn-bg)':'var(--grn-bg)';
+          const clr=v==='unavailable'?'var(--red-t)':v==='preferred'?'var(--wrn-t)':'var(--grn-t)';
+          row+=`<div class="heat-cell" style="background:${bg};color:${clr};font-size:8px;">${v==='unavailable'?'✕':v==='preferred'?'★':'✓'}</div>`;
+        });
+        return row;
+      }).join('')}
+    </div>
+    <div style="display:flex;gap:12px;font-size:10px;margin-top:8px;">
+      <span style="display:flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:2px;background:var(--grn-bg);"></span>${t('available')}</span>
+      <span style="display:flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:2px;background:var(--wrn-bg);"></span>${t('preferred')}</span>
+      <span style="display:flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:2px;background:var(--red-bg);"></span>${t('unavailable')}</span>
+    </div>
+  </div>
+  <div class="card" style="flex:1;min-height:0;">
+    <div class="card-header"><span class="card-title">${t('workloadChart')}</span></div>
+    <canvas id="workload-chart" height="180"></canvas>
+  </div>`;
+}
+
+// ==================== PANEL 6: ANALYTICS ====================
+function renderAnalytics(){
+  return `<div class="panel-full">
+    <div class="card-header">
+      <span class="card-title">${t('analyticsDash')}</span>
+      <span class="card-actions">
+        <select class="form-input" style="width:auto;height:32px;font-size:11px;" onchange="state.analyticsSemester=this.value;render()">
+          <option value="all">${t('allSemesters')}</option><option value="fall2026">${t('fall2026')}</option>
+        </select>
+        <select class="form-input" style="width:auto;height:32px;font-size:11px;" onchange="state.analyticsDept=this.value;render()">
+          <option value="all">${t('allDepts')}</option><option value="cs">${t('computerScience')}</option><option value="math">${t('mathematics')}</option><option value="eng">${t('engineering')}</option>
+        </select>
+      </span>
+    </div>
+    <div class="panel-body" style="display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:12px;overflow:hidden;">
+      <div class="card flex-col"><div class="card-header"><span class="card-title">${t('courseSatisfaction')}</span></div><canvas id="chart-satisfaction" style="flex:1;min-height:0;"></canvas></div>
+      <div class="card flex-col"><div class="card-header"><span class="card-title">${t('deptRatings')}</span></div><canvas id="chart-dept-ratings" style="flex:1;min-height:0;"></canvas></div>
+      <div class="card flex-col"><div class="card-header"><span class="card-title">${t('enrollmentDist')}</span></div><canvas id="chart-enrollment" style="flex:1;min-height:0;"></canvas></div>
+      <div class="card flex-col"><div class="card-header"><span class="card-title">${t('roomUtilRate')}</span></div><canvas id="chart-room-util" style="flex:1;min-height:0;"></canvas></div>
+    </div>
+  </div>`;
+}
+
+// ==================== PANEL 7: SENTIMENT ====================
+function renderSentiment(){
+  const themes=[
+    {text:{en:'Clear explanations',ar:'شروحات واضحة'},count:47,sent:'positive'},
+    {text:{en:'Heavy workload',ar:'حمل عمل ثقيل'},count:38,sent:'negative'},
+    {text:{en:'Helpful materials',ar:'مواد مفيدة'},count:31,sent:'positive'},
+    {text:{en:'Fast-paced lectures',ar:'محاضرات سريعة'},count:28,sent:'negative'},
+    {text:{en:'Engaging content',ar:'محتوى تفاعلي'},count:24,sent:'positive'},
+  ];
+  const courseSent=[
+    {code:'CSC310',pos:72,neu:18,neg:10,avg:4.2,trend:'↑'},
+    {code:'CSC320',pos:45,neu:30,neg:25,avg:3.1,trend:'↓'},
+    {code:'MTH201',pos:68,neu:22,neg:10,avg:4.0,trend:'→'},
+    {code:'CSC350',pos:60,neu:25,neg:15,avg:3.7,trend:'↑'},
+    {code:'CSC410',pos:78,neu:14,neg:8,avg:4.4,trend:'↑'},
+    {code:'MTH301',pos:55,neu:28,neg:17,avg:3.5,trend:'↓'},
+  ];
+  // Confusion matrix
+  const cm=[[284,18,9],[12,98,10],[7,8,41]];
+  const cmMax=284;
+  return `<div class="panel-full">
+    <div class="card-header">
+      <span class="card-title">${t('sentimentAnalysis')}</span>
+      <span class="card-actions">
+        <select class="form-input" style="width:auto;height:32px;font-size:11px;">
+          <option>${t('fall2026')}</option><option>${t('spring2027')}</option>
+        </select>
+        <button class="pill-btn ${state.analyticsTab==='charts'?' active':''}" onclick="setAnalyticsTab('charts')">${t('modelMetrics')}</button>
+        <button class="pill-btn ${state.analyticsTab==='rawData'?' active':''}" onclick="setAnalyticsTab('rawData')">${t('rawData')}</button>
+      </span>
+    </div>
+    ${state.analyticsTab==='charts'?`<div class="panel-body" style="display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:auto 1fr;gap:12px;overflow:hidden;">
+      <div class="card flex-col" style="align-items:center;">
+        <div class="card-header" style="width:100%;"><span class="card-title">${t('overallSentiment')}</span></div>
+        <canvas id="chart-sent-donut" width="180" height="180" style="max-width:180px;"></canvas>
+        <div style="font-size:11px;color:var(--t3);margin-top:4px;">487 ${t('responses')}</div>
+        <div style="display:flex;gap:12px;font-size:10px;margin-top:6px;">
+          <span style="color:var(--grn-t);">● 62% ${t('positive')}</span>
+          <span style="color:var(--blu-t);">● 24% ${t('neutral')}</span>
+          <span style="color:var(--red-t);">● 14% ${t('negative')}</span>
+        </div>
+      </div>
+      <div class="card flex-col"><div class="card-header"><span class="card-title">${t('sentimentTrend')}</span></div><canvas id="chart-sent-trend" style="flex:1;min-height:0;"></canvas></div>
+      <div class="card flex-col">
+        <div class="card-header"><span class="card-title">${t('modelAccuracy')}</span></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;">
+          <div style="padding:8px;background:var(--grn-bg);border-radius:8px;text-align:center;"><div style="font-size:18px;font-weight:700;color:var(--grn-t);">87.3%</div><div style="font-size:10px;color:var(--grn-t);">${t('accuracy')}</div></div>
+          <div style="padding:8px;background:var(--blu-bg);border-radius:8px;text-align:center;"><div style="font-size:18px;font-weight:700;color:var(--blu-t);">85.1%</div><div style="font-size:10px;color:var(--blu-t);">${t('precision')}</div></div>
+          <div style="padding:8px;background:var(--wrn-bg);border-radius:8px;text-align:center;"><div style="font-size:18px;font-weight:700;color:var(--wrn-t);">89.4%</div><div style="font-size:10px;color:var(--wrn-t);">${t('recall')}</div></div>
+          <div style="padding:8px;background:var(--red-bg);border-radius:8px;text-align:center;"><div style="font-size:18px;font-weight:700;color:var(--red-t);">87.2%</div><div style="font-size:10px;color:var(--red-t);">${t('f1Score')}</div></div>
+        </div>
+        <div style="font-size:10px;color:var(--t3);margin-top:6px;">${t('model')}: TF-IDF + Logistic Regression<br>${t('baseline')}: VADER — 71.2%</div>
+        <div style="margin-top:8px;">
+          <div style="font-size:10px;font-weight:700;color:var(--t3);margin-bottom:4px;">${t('confusionMatrix')}</div>
+          <div class="cm-grid" style="grid-template-columns:auto repeat(3,1fr);">
+            <div class="cm-hdr"></div><div class="cm-hdr">${t('prevPred')}+</div><div class="cm-hdr">${t('neuPred')}0</div><div class="cm-hdr">${t('negPred')}−</div>
+            ${[t('positive'),t('neutral'),t('negative')].map((lbl,ri)=>{
+              return `<div class="cm-hdr">${lbl.slice(0,3)}</div>${cm[ri].map(v=>{
+                const intensity=Math.round(v/cmMax*100);
+                const bg=ri===0?`rgba(74,222,128,${v/cmMax*0.6+0.1})`:ri===1?`rgba(96,165,250,${v/cmMax*0.6+0.1})`:`rgba(248,113,113,${v/cmMax*0.6+0.1})`;
+                return `<div class="cm-cell" style="background:${bg};color:var(--t1);font-size:11px;">${v}</div>`;
+              }).join('')}`;
+            }).join('')}
+          </div>
+        </div>
+      </div>
+      <div class="card" style="grid-column:span 2;overflow-y:auto;">
+        <div class="card-header"><span class="card-title">${t('courseSentiment')}</span></div>
+        <table class="data-tbl"><thead><tr><th>${t('courseCode')}</th><th>${t('positive')}</th><th>${t('neutral')}</th><th>${t('negative')}</th><th>${t('avgScore')}</th><th>${t('trend')}</th><th></th></tr></thead><tbody>
+          ${courseSent.map(c=>`<tr>
+            <td style="font-weight:700;color:var(--t1);">${c.code}</td>
+            <td style="color:var(--grn-t);">${c.pos}%</td>
+            <td style="color:var(--blu-t);">${c.neu}%</td>
+            <td style="color:var(--red-t);">${c.neg}%</td>
+            <td style="font-weight:700;">${c.avg}</td>
+            <td style="font-size:16px;">${c.trend}</td>
+            <td style="width:120px;"><div class="mini-sent"><div style="width:${c.pos}%;background:var(--grn);border-radius:4px 0 0 4px;"></div><div style="width:${c.neu}%;background:var(--blu);"></div><div style="width:${c.neg}%;background:var(--red);border-radius:0 4px 4px 0;"></div></div></td>
+          </tr>`).join('')}
+        </tbody></table>
+      </div>
+      <div class="card" style="overflow-y:auto;">
+        <div class="card-header"><span class="card-title">${t('topThemes')}</span></div>
+        ${themes.map(th=>`<div class="theme-item">
+          <span class="badge ${th.sent==='positive'?'grn':'red'}" style="font-size:10px;min-width:10px;">${th.sent==='positive'?'+':'−'}</span>
+          <span style="flex:1;font-size:12px;color:var(--t2);">${th.text[lang]||th.text.en}</span>
+          <span class="theme-count">${th.count}</span>
+          <div class="theme-bar" style="width:${th.count/47*60}px;background:${th.sent==='positive'?'var(--grn)':'var(--red)'};max-width:60px;"></div>
+        </div>`).join('')}
+      </div>
+    </div>
+    `:`
+    <div class="panel-body card" style="overflow:auto;">
+      <div style="margin-bottom:12px;font-size:13px;color:var(--t2);">Raw Sentiment Data — 487 Total Responses</div>
+      <table class="data-tbl"><thead><tr>
+        <th>#</th><th>${t('timestamp')}</th><th>${t('courseCode')}</th><th>${t('student')}</th><th>${t('comment')}</th><th>${t('sentiment')}</th><th>${t('score')}</th><th>${t('confidence')}</th>
+      </tr></thead><tbody>
+        ${[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15].map((i)=>{
+          const sentiments=['positive','neutral','negative'];
+          const sent=sentiments[i%3];
+          const courses=['CSC310','CSC320','MTH201','CSC350','CSC410'];
+          const comments_en=['Great course, learned a lot!','The pace was too fast.','Very helpful instructor.','Needs more examples.','Excellent materials.'];
+          const comments_ar=['دورة رائعة، تعلمت الكثير!','كان الإيقاع سريعًا جدًا.','مدرس مفيد جدًا.','يحتاج إلى مزيد من الأمثلة.','مواد ممتازة.'];
+          return `<tr>
+            <td>${i}</td>
+            <td>2026-05-${10+i} 14:${20+i}:00</td>
+            <td style="font-weight:700;">${courses[i%5]}</td>
+            <td>Student ${2024000+i}</td>
+            <td style="max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${lang==='ar'?comments_ar[i%5]:comments_en[i%5]}</td>
+            <td><span class="badge ${sent==='positive'?'grn':sent==='neutral'?'blu':'red'}">${t(sent)}</span></td>
+            <td style="font-weight:700;">${sent==='positive'?'4.5':sent==='neutral'?'3.0':'1.8'}</td>
+            <td>${sent==='positive'?'92%':sent==='neutral'?'78%':'85%'}</td>
+          </tr>`;
+        }).join('')}
+      </tbody></table>
+      <div style="margin-top:16px;padding:12px;background:var(--input-bg);border-radius:8px;font-size:11px;color:var(--t3);">
+        ${t('showing')} 15 ${t('of')} 487 ${t('entries')} — <a href="#" style="color:var(--red-t);">${t('viewFull')}</a>
+      </div>
+    </div>
+    `}
+  </div>`;
+}
+
+// ==================== PANEL 8: ANNOUNCEMENTS ====================
+function renderAnnouncements(){
+  return `<div class="panel-full">
+    <div class="card-header"><span class="card-title">${t('announcements')}</span>
+      <span class="card-actions"><button class="pill-btn red">${icon('plus',14)} ${t('createNew')}</button></span>
+    </div>
+    <div class="grid-2 panel-body">
+      <div class="card scrollable" style="overflow-y:auto;">
+        ${ANNOUNCEMENTS.map(a=>`<div class="ann-item">
+          <div class="ann-title">${esc(lang==='ar'?a.titleAr:a.title)}</div>
+          <div class="ann-meta">
+            <span class="badge ${a.audience==='allStudents'?'blu':a.audience==='csDept'?'purple':a.audience==='instructorsOnly'?'wrn':'grn'}">${t(a.audience)}</span>
+            <span class="badge ${a.status==='published'?'grn':a.status==='scheduled'?'blu':'gray'}">${t(a.status)}</span>
+            ${a.date?`<span>${esc(a.date)}</span>`:''}
+          </div>
+        </div>`).join('')}
+      </div>
+      <div class="card flex-col">
+        <div class="card-header"><span class="card-title">${t('createNew')}</span></div>
+        <div class="form-group"><label>${t('title')}</label><input id="announcementTitle" class="form-input" placeholder="${t('title')}"></div>
+        <div class="form-group"><label>${t('body')}</label><textarea id="announcementBody" class="form-input" placeholder="${t('body')}"></textarea></div>
+        <div class="form-group"><label>${t('targetAudience')}</label>
+          <select id="announcementAudience" class="form-input"><option value="student">${t('allStudents')}</option><option value="instructor">${t('instructorsOnly')}</option><option value="all">${t('everyone')}</option></select>
+        </div>
+        <div class="form-group"><label>${t('publishDate')}</label><input id="announcementDate" class="form-input" type="date"></div>
+        <div style="display:flex;gap:8px;margin-top:auto;">
+          <button class="pill-btn red" onclick="publishAnnouncement()" ${state.saving?'disabled':''}>${state.saving?'...':t('publish')}</button>
+          <button class="pill-btn" onclick="saveDraft()" ${state.saving?'disabled':''}>${state.saving?'...':t('saveDraft')}</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ==================== PANEL 9: USERS ====================
+function renderUsersPanel(){
+  const roleColors={student:'blu',instructor:'purple',admin:'red',employee:'grn'};
+  let filtered=USERS;
+  if(state.userRoleFilter!=='all')filtered=USERS.filter(u=>u.role===state.userRoleFilter);
+  return `<div class="panel-full">
+    <div class="card-header">
+      <span class="card-title">${t('users')}</span>
+      <span class="card-actions">
+        <select class="form-input" style="width:auto;height:32px;font-size:11px;" onchange="state.userRoleFilter=this.value;render()">
+          <option value="all">${t('allRoles')}</option><option value="student">${t('student')}</option><option value="instructor">${t('instructor')}</option><option value="admin">${t('admin')}</option><option value="employee">${t('employee')}</option>
+        </select>
+        <button class="pill-btn red" onclick="openModal('addUser')">${icon('plus',14)} ${t('addUser')}</button>
+        <button class="pill-btn blu" onclick="importUsersCsv()">${icon('upload',14)} ${t('importCsv')}</button>
+      </span>
+    </div>
+    <div class="card panel-body" style="overflow:auto;">
+      <table class="data-tbl"><thead><tr>
+        <th>${t('id')}</th><th>${t('name')}</th><th>${t('email')}</th><th>${t('role')}</th><th>${t('department')}</th><th>${t('status')}</th><th></th>
+      </tr></thead><tbody>
+        ${filtered.map(u=>`<tr>
+          <td style="font-family:monospace;font-size:11px;">${esc(u.id)}</td>
+          <td style="font-weight:500;color:var(--t1);">${esc(lang==='ar'?u.nameAr:u.nameEn)}</td>
+          <td>${esc(u.email)}</td>
+          <td><span class="badge ${roleColors[u.role]||'gray'}">${t(u.role)}</span></td>
+          <td>${t(u.dept==='cs'?'computerScience':u.dept==='math'?'mathematics':'engineering')}</td>
+          <td><span class="badge ${u.active?'grn':'gray'}">${t(u.active?'active':'inactive')}</span></td>
+          <td><button class="pill-btn" style="padding:4px 10px;font-size:10px;" onclick="editUser(${jsArg(u.id)})">${t('edit')}</button></td>
+        </tr>`).join('')}
+      </tbody></table>
+    </div>
+  </div>`;
+}
+
+// ==================== PANEL 10: AUDIT LOGS ====================
+function renderAuditLogs(){
+  const catColors={schedule:'blu',user:'purple',system:'gray',feedback:'wrn'};
+  return `<div class="panel-full">
+    <div class="card-header">
+      <span class="card-title">${t('audit')}</span>
+      <span class="card-actions">
+        <button class="pill-btn" onclick="exportAuditCsv()">${icon('download',14)} ${t('exportCsv')}</button>
+      </span>
+    </div>
+    <div class="card panel-body" style="overflow:auto;">
+      <table class="data-tbl"><thead><tr>
+        <th>${t('timestamp')}</th><th>${t('user')}</th><th>${t('action')}</th><th>${t('details')}</th><th>${t('category')}</th>
+      </tr></thead><tbody>
+        ${AUDIT_LOGS.map(l=>`<tr>
+          <td style="white-space:nowrap;font-family:monospace;font-size:11px;">${esc(l.ts)}</td>
+          <td><span class="badge ${l.role==='admin'?'red':l.role==='instructor'?'purple':'gray'}">${esc(l.user)}</span></td>
+          <td style="font-weight:500;color:var(--t1);">${esc(l.action)}</td>
+          <td>${esc(l.details)}</td>
+          <td><span class="badge ${catColors[l.cat]||'gray'}" style="text-transform:capitalize;">${esc(l.cat)}</span></td>
+        </tr>`).join('')}
+      </tbody></table>
+    </div>
+  </div>`;
+}
+
+// ==================== SETTINGS ====================
+function renderSettings(){
+  return `<div class="panel-full">
+    <div class="card-header"><span class="card-title">${t('settings')}</span></div>
+    <div class="card" style="max-width:500px;">
+      <div class="form-group"><label>Language / اللغة</label>
+        <select class="form-input" onchange="state.lang=this.value;lang=this.value;render()">
+          <option value="en" ${lang==='en'?'selected':''}>English</option><option value="ar" ${lang==='ar'?'selected':''}>العربية</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Theme</label>
+        <select class="form-input" onchange="state.dark=this.value==='dark';render()">
+          <option value="light" ${!state.dark?'selected':''}>Light</option><option value="dark" ${state.dark?'selected':''}>Dark</option>
+        </select>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ==================== MODALS ====================
+function openModal(type){state.modalOpen=type;renderModal();}
+function closeModal(){state.modalOpen=null;document.getElementById('modal-overlay').classList.remove('show');}
+function renderModal(){
+  const overlay=document.getElementById('modal-overlay');
+  const content=document.getElementById('modal-content');
+  if(!state.modalOpen){overlay.classList.remove('show');return;}
+  overlay.classList.add('show');
+  if(state.modalOpen==='addRoom'){
+    content.innerHTML=`<div class="modal-title">${t('addRoom')}</div>
+      <div class="form-group"><label>${t('roomName')}</label><input id="roomName" class="form-input" placeholder="e.g., E102"></div>
+      <div class="form-group"><label>${t('capacity')}</label><input id="roomCapacity" class="form-input" type="number" placeholder="40"></div>
+      <div class="form-group"><label>${t('type')}</label><select id="roomType" class="form-input"><option value="lecture">${t('lecture')}</option><option value="lab">${t('lab')}</option><option value="amphitheater">${t('amphitheater')}</option></select></div>
+      <div class="form-group"><label>${t('equipment')}</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          ${['projector','whiteboard','computers','audio'].map(e=>`<label style="display:flex;align-items:center;gap:4px;font-size:12px;color:var(--t2);cursor:pointer;"><input type="checkbox" name="roomEquipment" value="${e}"> ${t(e)}</label>`).join('')}
+        </div>
+      </div>
+      <div class="modal-actions"><button class="pill-btn" onclick="closeModal()">${t('cancel')}</button><button class="pill-btn red" onclick="saveRoom()">${t('save')}</button></div>`;
+  } else if(state.modalOpen==='addCourse'){
+    content.innerHTML=`<div class="modal-title">${t('addCourse')}</div>
+      <div class="form-group"><label>${t('courseCode')}</label><input id="courseCode" class="form-input" placeholder="CSC000"></div>
+      <div class="form-group"><label>${t('nameEn')}</label><input id="courseNameEn" class="form-input"></div>
+      <div class="form-group"><label>${t('nameAr')}</label><input id="courseNameAr" class="form-input" dir="rtl"></div>
+      <div class="form-group"><label>${t('credits')}</label><input id="courseCredits" class="form-input" type="number" placeholder="3"></div>
+      <div class="form-group"><label>${t('department')}</label><select id="courseDept" class="form-input"><option value="cs">${t('computerScience')}</option><option value="math">${t('mathematics')}</option><option value="eng">${t('engineering')}</option></select></div>
+      <div class="form-group"><label>${t('roomType')}</label><select id="courseRoomType" class="form-input"><option value="lecture">${t('lecture')}</option><option value="lab">${t('lab')}</option><option value="amphitheater">${t('amphitheater')}</option></select></div>
+      <div class="modal-actions"><button class="pill-btn" onclick="closeModal()">${t('cancel')}</button><button class="pill-btn red" onclick="saveCourse()">${t('save')}</button></div>`;
+  } else if(state.modalOpen==='addUser'){
+    content.innerHTML=`<div class="modal-title">${t('addUser')}</div>
+      <div class="form-group"><label>${t('id')}</label><input id="userUniversityId" class="form-input" placeholder="2024-XXXX"></div>
+      <div class="form-group"><label>${t('nameEn')}</label><input id="userNameEn" class="form-input"></div>
+      <div class="form-group"><label>${t('nameAr')}</label><input id="userNameAr" class="form-input" dir="rtl"></div>
+      <div class="form-group"><label>${t('email')}</label><input id="userEmail" class="form-input" type="email"></div>
+      <div class="form-group"><label>${t('role')}</label><select id="userRole" class="form-input"><option value="student">${t('student')}</option><option value="instructor">${t('instructor')}</option><option value="admin">${t('admin')}</option></select></div>
+      <div class="form-group"><label>${t('department')}</label><select id="userDept" class="form-input"><option value="cs">${t('computerScience')}</option><option value="math">${t('mathematics')}</option><option value="eng">${t('engineering')}</option></select></div>
+      <div class="modal-actions"><button class="pill-btn" onclick="closeModal()">${t('cancel')}</button><button class="pill-btn red" onclick="saveUser()">${t('save')}</button></div>`;
+  } else if(state.modalOpen==='editCourse'){
+    const course=COURSES.find(item=>item.code===state.editingCourse)||{};
+    content.innerHTML=`<div class="modal-title">${t('edit')} ${t('course')}: ${esc(course.code||state.editingCourse)}</div>
+      <div class="form-group"><label>${t('courseCode')}</label><input id="editCourseCode" class="form-input" value="${esc(course.code||state.editingCourse)}" placeholder="CSC000"></div>
+      <div class="form-group"><label>${t('nameEn')}</label><input id="editCourseNameEn" class="form-input" value="${esc(course.nameEn)}"></div>
+      <div class="form-group"><label>${t('nameAr')}</label><input id="editCourseNameAr" class="form-input" dir="rtl" value="${esc(course.nameAr)}"></div>
+      <div class="form-group"><label>${t('credits')}</label><input id="editCourseCredits" class="form-input" type="number" value="${esc(course.cr||3)}"></div>
+      <div class="form-group"><label>${t('department')}</label><select id="editCourseDept" class="form-input"><option value="cs" ${course.dept==='cs'?'selected':''}>${t('computerScience')}</option><option value="math" ${course.dept==='math'?'selected':''}>${t('mathematics')}</option><option value="eng" ${course.dept==='eng'?'selected':''}>${t('engineering')}</option></select></div>
+      <div class="form-group"><label>${t('roomType')}</label><select id="editCourseRoomType" class="form-input"><option value="lecture" ${course.roomType==='lecture'?'selected':''}>${t('lecture')}</option><option value="lab" ${course.roomType==='lab'?'selected':''}>${t('lab')}</option><option value="amphitheater" ${course.roomType==='amphitheater'?'selected':''}>${t('amphitheater')}</option></select></div>
+      <div class="modal-actions"><button class="pill-btn" onclick="closeModal()">${t('cancel')}</button><button class="pill-btn red" onclick="updateCourseFromModal()" ${course.dbId?'':'disabled title="Live API id unavailable"'}>${t('save')}</button></div>`;
+  } else if(state.modalOpen==='editUser'){
+    const user=USERS.find(item=>item.id===state.editingUser)||{};
+    const editableRole=['student','instructor','admin'].includes(user.role)?user.role:'student';
+    content.innerHTML=`<div class="modal-title">${t('edit')} ${t('user')}: ${esc(user.id||state.editingUser)}</div>
+      <div class="form-group"><label>${t('id')}</label><input id="editUserUniversityId" class="form-input" value="${esc(user.id||state.editingUser)}"></div>
+      <div class="form-group"><label>${t('nameEn')}</label><input id="editUserNameEn" class="form-input" value="${esc(user.nameEn)}"></div>
+      <div class="form-group"><label>${t('nameAr')}</label><input id="editUserNameAr" class="form-input" dir="rtl" value="${esc(user.nameAr)}"></div>
+      <div class="form-group"><label>${t('email')}</label><input id="editUserEmail" class="form-input" type="email" value="${esc(user.email)}"></div>
+      <div class="form-group"><label>${t('role')}</label><select id="editUserRole" class="form-input"><option value="student" ${editableRole==='student'?'selected':''}>${t('student')}</option><option value="instructor" ${editableRole==='instructor'?'selected':''}>${t('instructor')}</option><option value="admin" ${editableRole==='admin'?'selected':''}>${t('admin')}</option></select></div>
+      <div class="form-group"><label>${t('department')}</label><select id="editUserDept" class="form-input"><option value="cs" ${user.dept==='cs'?'selected':''}>${t('computerScience')}</option><option value="math" ${user.dept==='math'?'selected':''}>${t('mathematics')}</option><option value="eng" ${user.dept==='eng'?'selected':''}>${t('engineering')}</option></select></div>
+      <div class="modal-actions"><button class="pill-btn" onclick="closeModal()">${t('cancel')}</button><button class="pill-btn red" onclick="updateUserFromModal()" ${user.dbId?'':'disabled title="Live API id unavailable"'}>${t('save')}</button></div>`;
+  }
+}
+
+// ==================== EVENTS ====================
+function bindEvents(){
+  document.querySelectorAll('.sb-item[data-panel]').forEach(el=>{
+    el.addEventListener('click',()=>{
+      const panel=el.dataset.panel;
+      if(panel==='logout'){
+        logout();
+        return;
+      }
+      nav(panel);
+    });
+  });
+  document.getElementById('modal-overlay')?.addEventListener('click',e=>{
+    if(e.target.id==='modal-overlay')closeModal();
+  });
+}
+function nav(panel){state.activePanel=panel;state.notifsOpen=false;render();}
+function toggleSidebar(){state.sbOpen=!state.sbOpen;render();}
+function toggleDark(){state.dark=!state.dark;render();}
+function toggleLang(){state.lang=state.lang==='en'?'ar':'en';lang=state.lang;render();}
+function toggleNotifs(){state.notifsOpen=!state.notifsOpen;render();}
+function setScheduleView(view){state.scheduleView=view;render();}
+
+// Schedule engine actions
+function loadConstraints(){state.schedLoaded=true;render();}
+async function generateSchedule(){
+  state.schedGenerating=true;render();
+  try{
+    const result=await api('/api/admin/schedule/generate',{method:'POST'});
+    state.schedGenerated=true;
+    alert(result.message||'Schedule generated successfully.');
+    await loadAdminData();
+  }catch(error){
+    alert(error.message||'Failed to generate schedule.');
+  }finally{
+    state.schedGenerating=false;render();
+  }
+}
+function resolveConflict(id){
+  const c=state.schedConflicts.find(x=>x.id===id);
+  if(c)c.resolved=true;
+  render();
+}
+
+// ==================== CSV IMPORT/EXPORT ====================
+function importCoursesCsv(){
+  const input=document.createElement('input');
+  input.type='file';
+  input.accept='.csv';
+  input.onchange=e=>{
+    const file=e.target.files[0];
+    if(file){
+      const reader=new FileReader();
+      reader.onload=ev=>{
+        alert('CSV imported successfully: '+file.name);
+      };
+      reader.readAsText(file);
+    }
+  };
+  input.click();
+}
+
+function importUsersCsv(){
+  const input=document.createElement('input');
+  input.type='file';
+  input.accept='.csv';
+  input.onchange=e=>{
+    const file=e.target.files[0];
+    if(file){
+      const reader=new FileReader();
+      reader.onload=ev=>{
+        alert('CSV imported successfully: '+file.name);
+      };
+      reader.readAsText(file);
+    }
+  };
+  input.click();
+}
+
+function exportAuditCsv(){
+  let csv='Timestamp,User,Action,Details,Category\n';
+  AUDIT_LOGS.forEach(log=>{
+    csv+=[log.ts,log.user,log.action,log.details,log.cat].map(csvField).join(',')+'\n';
+  });
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const link=document.createElement('a');
+  const url=URL.createObjectURL(blob);
+  link.setAttribute('href',url);
+  link.setAttribute('download','audit_logs.csv');
+  link.style.visibility='hidden';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
+function csvField(value){
+  let text=String(value??'');
+  if(/^[=+\-@]/.test(text))text=`'${text}`;
+  return `"${text.replace(/"/g,'""')}"`;
+}
+
+// ==================== EDIT MODALS ====================
+function editCourse(courseId){
+  state.editingCourse=courseId;
+  openModal('editCourse');
+}
+
+function editUser(userId){
+  state.editingUser=userId;
+  openModal('editUser');
+}
+
+async function saveRoom(){
+  try{
+    await api('/api/admin/rooms',{method:'POST',body:JSON.stringify({
+      name:document.getElementById('roomName')?.value,
+      capacity:Number(document.getElementById('roomCapacity')?.value),
+      type:document.getElementById('roomType')?.value,
+      equipment:[...document.querySelectorAll('input[name="roomEquipment"]:checked')].map(input=>input.value),
+      status:'available',
+    })});
+    closeModal();await loadAdminData();showToast('Room saved successfully.','success');
+  }catch(error){alert(error.message||'Failed to save room.');}
+}
+
+async function saveCourse(){
+  try{
+    await api('/api/admin/courses',{method:'POST',body:JSON.stringify({
+      code:document.getElementById('courseCode')?.value,
+      nameEn:document.getElementById('courseNameEn')?.value,
+      nameAr:document.getElementById('courseNameAr')?.value||document.getElementById('courseNameEn')?.value,
+      credits:Number(document.getElementById('courseCredits')?.value),
+      department:document.getElementById('courseDept')?.value,
+      roomTypeRequired:document.getElementById('courseRoomType')?.value,
+      active:true,
+    })});
+    closeModal();await loadAdminData();showToast('Course saved successfully.','success');
+  }catch(error){alert(error.message||'Failed to save course.');}
+}
+
+async function saveUser(){
+  const universityId=document.getElementById('userUniversityId')?.value;
+  try{
+    const result=await api('/api/admin/users',{method:'POST',body:JSON.stringify({
+      universityId,
+      nameEn:document.getElementById('userNameEn')?.value,
+      nameAr:document.getElementById('userNameAr')?.value||document.getElementById('userNameEn')?.value,
+      email:document.getElementById('userEmail')?.value,
+      role:document.getElementById('userRole')?.value,
+      department:document.getElementById('userDept')?.value,
+      active:true,
+    })});
+    closeModal();await loadAdminData();
+    state.tempPasswordInfo={universityId,password:result.temporaryPassword};
+    render();
+  }catch(error){alert(error.message||'Failed to save user.');}
+}
+
+async function updateCourseFromModal(){
+  const course=COURSES.find(item=>item.code===state.editingCourse);
+  if(!course?.dbId){alert('Cannot update this course because its API id is unavailable.');return;}
+  try{
+    await api(`/api/admin/courses/${course.dbId}`,{method:'PATCH',body:JSON.stringify({
+      code:document.getElementById('editCourseCode')?.value,
+      nameEn:document.getElementById('editCourseNameEn')?.value,
+      nameAr:document.getElementById('editCourseNameAr')?.value||document.getElementById('editCourseNameEn')?.value,
+      credits:Number(document.getElementById('editCourseCredits')?.value),
+      department:document.getElementById('editCourseDept')?.value,
+      roomTypeRequired:document.getElementById('editCourseRoomType')?.value,
+      active:course.active!==false,
+    })});
+    closeModal();await loadAdminData();showToast('Course updated successfully.','success');
+  }catch(error){alert(error.message||'Failed to update course.');}
+}
+
+async function updateUserFromModal(){
+  const user=USERS.find(item=>item.id===state.editingUser);
+  if(!user?.dbId){alert('Cannot update this user because their API id is unavailable.');return;}
+  try{
+    await api(`/api/admin/users/${user.dbId}`,{method:'PATCH',body:JSON.stringify({
+      universityId:document.getElementById('editUserUniversityId')?.value,
+      nameEn:document.getElementById('editUserNameEn')?.value,
+      nameAr:document.getElementById('editUserNameAr')?.value||document.getElementById('editUserNameEn')?.value,
+      email:document.getElementById('editUserEmail')?.value,
+      role:document.getElementById('editUserRole')?.value,
+      department:document.getElementById('editUserDept')?.value,
+      active:user.active!==false,
+    })});
+    closeModal();await loadAdminData();showToast('User updated successfully.','success');
+  }catch(error){alert(error.message||'Failed to update user.');}
+}
+
+// ==================== ANALYTICS TAB SWITCHING ====================
+function setAnalyticsTab(tab){
+  state.analyticsTab=tab;
+  render();
+}
+
+// ==================== PUBLISH/SAVE DRAFT ====================
+async function saveAnnouncement(status){
+  const today=new Date().toISOString().slice(0,10);
+  const payload={
+    courseId:null,
+    targetRole:document.getElementById('announcementAudience')?.value||'all',
+    title:document.getElementById('announcementTitle')?.value,
+    body:document.getElementById('announcementBody')?.value,
+    publishDate:document.getElementById('announcementDate')?.value||today,
+    status,
+  };
+  state.saving=true;
+  render();
+  try{
+    await api('/api/admin/announcements',{method:'POST',body:JSON.stringify(payload)});
+    await loadAdminData();
+    showToast(status==='draft'?'Draft saved successfully!':'Announcement published successfully!','success');
+  }catch(error){
+    alert(error.message||'Failed to save announcement.');
+  }finally{
+    state.saving=false;
+    render();
+  }
+}
+function publishAnnouncement(){
+  saveAnnouncement('published');
+}
+
+function saveDraft(){
+  saveAnnouncement('draft');
+}
+
+function showToast(message,type='success'){
+  const toast=document.createElement('div');
+  const bgColor=type==='success'?'var(--grn)':'var(--red)';
+  toast.style.cssText=`position:fixed;top:80px;right:20px;background:${bgColor};color:#fff;padding:12px 20px;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.2);z-index:10000;font-size:14px;font-weight:600;animation:slideIn 0.3s ease;`;
+  toast.textContent=message;
+  document.body.appendChild(toast);
+  setTimeout(()=>{
+    toast.style.animation='slideOut 0.3s ease';
+    setTimeout(()=>document.body.removeChild(toast),300);
+  },3000);
+}
+
+// ==================== REPORT ISSUE MODAL ====================
+function openReportIssueModal(){
+  state.reportIssueModalOpen=true;
+  render();
+}
+
+function closeReportIssueModal(){
+  state.reportIssueModalOpen=false;
+  render();
+}
+
+function submitIssueReport(){
+  const room=document.getElementById('issueRoom')?.value;
+  const title=document.getElementById('issueTitle')?.value;
+  const desc=document.getElementById('issueDesc')?.value;
+  const priority=document.getElementById('issuePriority')?.value;
+
+  if(!room||!title||!desc){
+    alert(t('fillAllFields')||'Please fill all fields');
+    return;
+  }
+
+  showToast('Issue reported successfully!','success');
+  closeReportIssueModal();
+}
+
+function renderReportIssueModal(){
+  if(!state.reportIssueModalOpen)return '';
+  const c=getColors();
+  return `<div class="modal-overlay show" style="z-index:1000;" onclick="if(event.target===this)closeReportIssueModal()">
+    <div class="modal">
+      <div class="modal-title">${t('reportNew')}</div>
+      <div class="form-group">
+        <label>${t('room')}</label>
+        <select id="issueRoom" class="form-input">
+          <option value="">Select room...</option>
+          <option value="B204">B204</option>
+          <option value="B310">B310</option>
+          <option value="C105">C105</option>
+          <option value="Lab1">Lab1</option>
+          <option value="Lab2">Lab2</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>${t('title')||'Title'}</label>
+        <input id="issueTitle" class="form-input" placeholder="${t('issueTitle')||'Issue title...'}">
+      </div>
+      <div class="form-group">
+        <label>${t('description')||'Description'}</label>
+        <textarea id="issueDesc" class="form-input" rows="4" placeholder="${t('describeIssue')||'Describe the issue...'}"></textarea>
+      </div>
+      <div class="form-group">
+        <label>${t('priority')}</label>
+        <select id="issuePriority" class="form-input">
+          <option value="low">${t('low')}</option>
+          <option value="medium" selected>${t('medium')}</option>
+          <option value="high">${t('high')}</option>
+          <option value="critical">${t('critical')}</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button class="pill-btn" onclick="closeReportIssueModal()">${t('cancel')}</button>
+        <button class="pill-btn red" onclick="submitIssueReport()">${icon('plus',14)} ${t('submit')}</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderTempPasswordModal(){
+  if(!state.tempPasswordInfo)return '';
+  return `<div class="modal-overlay show" style="z-index:1100;">
+    <div class="modal">
+      <div class="modal-title">Temporary password</div>
+      <div style="font-size:12px;color:var(--t2);margin-bottom:12px;">User ${esc(state.tempPasswordInfo.universityId)} was created. Copy this password now; it is shown only once.</div>
+      <div class="form-group"><label>Password</label><input id="tempPasswordValue" class="form-input" readonly value="${esc(state.tempPasswordInfo.password)}" onclick="this.select()"></div>
+      <div class="modal-actions"><button class="pill-btn" onclick="copyTempPassword()">Copy</button><button class="pill-btn red" onclick="closeTempPasswordModal()">Close</button></div>
+    </div>
+  </div>`;
+}
+
+async function copyTempPassword(){
+  const input=document.getElementById('tempPasswordValue');
+  if(!input)return;
+  input.focus();input.select();
+  try{
+    if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(input.value);
+    else document.execCommand('copy');
+    showToast('Temporary password copied.','success');
+  }catch(error){
+    showToast('Select the password field and copy it manually.','error');
+  }
+}
+
+function closeTempPasswordModal(){state.tempPasswordInfo=null;render();}
+
+// ==================== CANVAS CHARTS ====================
+function getCSS(varName){return getComputedStyle(document.documentElement).getPropertyValue(varName).trim();}
+function drawAnalyticsCharts(){
+  drawSatisfactionChart();drawDeptRatingsChart();drawEnrollmentChart();drawRoomUtilChart();
+}
+
+function drawSatisfactionChart(){
+  const c=document.getElementById('chart-satisfaction');if(!c)return;
+  const ctx=c.getContext('2d');
+  const rect=c.parentElement.getBoundingClientRect();
+  c.width=rect.width-40;c.height=Math.max(rect.height-60,120);
+  const W=c.width,H=c.height,pad={t:20,r:20,b:30,l:36};
+  const months=['Sep','Oct','Nov','Dec','Jan','Feb','Mar','Apr','May','Jun'];
+  const series=[
+    {name:'CSC310',color:'#D82018',data:[3.8,3.9,4.0,4.0,4.1,4.2,4.2,4.3,4.2,4.2]},
+    {name:'CSC410',color:'#085838',data:[4.0,4.1,4.2,4.3,4.3,4.4,4.4,4.5,4.4,4.4]},
+    {name:'MTH201',color:'#1D6FA3',data:[3.5,3.6,3.7,3.8,3.9,3.9,4.0,4.0,4.0,4.0]},
+    {name:'CSC320',color:'#D4890A',data:[3.2,3.1,3.0,3.0,3.1,3.0,3.1,3.1,3.1,3.1]},
+    {name:'CSC350',color:'#7C3AED',data:[3.6,3.7,3.7,3.8,3.8,3.7,3.7,3.8,3.7,3.7]},
+  ];
+  ctx.clearRect(0,0,W,H);
+  const t1=getCSS('--t1'),t3=getCSS('--t3'),brdL=getCSS('--brd-l');
+  // Grid
+  ctx.strokeStyle=brdL;ctx.lineWidth=0.5;ctx.font='9px Cairo';ctx.fillStyle=t3;ctx.textAlign='right';
+  for(let i=0;i<=5;i++){
+    const y=pad.t+(H-pad.t-pad.b)*(1-i/5);
+    ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(W-pad.r,y);ctx.stroke();
+    ctx.fillText((1+i).toFixed(0),pad.l-4,y+3);
+  }
+  ctx.textAlign='center';
+  const xStep=(W-pad.l-pad.r)/(months.length-1);
+  months.forEach((m,i)=>{const x=pad.l+i*xStep;ctx.fillText(m,x,H-pad.b+14);});
+  // Lines
+  series.forEach(s=>{
+    ctx.strokeStyle=s.color;ctx.lineWidth=2;ctx.beginPath();
+    s.data.forEach((v,i)=>{
+      const x=pad.l+i*xStep;const y=pad.t+(H-pad.t-pad.b)*(1-(v-1)/4);
+      i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+    // dots
+    s.data.forEach((v,i)=>{
+      const x=pad.l+i*xStep;const y=pad.t+(H-pad.t-pad.b)*(1-(v-1)/4);
+      ctx.fillStyle=s.color;ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fill();
+    });
+  });
+  // Legend
+  ctx.font='9px Cairo';
+  let lx=pad.l;
+  series.forEach(s=>{
+    ctx.fillStyle=s.color;ctx.fillRect(lx,2,10,10);
+    ctx.fillStyle=t3;ctx.textAlign='left';ctx.fillText(s.name,lx+13,11);
+    lx+=ctx.measureText(s.name).width+26;
+  });
+}
+
+function drawDeptRatingsChart(){
+  const c=document.getElementById('chart-dept-ratings');if(!c)return;
+  const ctx=c.getContext('2d');
+  const rect=c.parentElement.getBoundingClientRect();
+  c.width=rect.width-40;c.height=Math.max(rect.height-60,120);
+  const W=c.width,H=c.height,pad={t:16,r:20,b:16,l:80};
+  const data=[
+    {name:t('computerScience'),val:3.9,color:'#D4890A'},
+    {name:t('mathematics'),val:3.7,color:'#D4890A'},
+    {name:t('engineering'),val:4.1,color:'#085838'},
+  ];
+  ctx.clearRect(0,0,W,H);
+  const t3c=getCSS('--t3'),brdL=getCSS('--brd-l');
+  const barH=(H-pad.t-pad.b)/data.length*0.6;
+  const gap=(H-pad.t-pad.b)/data.length;
+  data.forEach((d,i)=>{
+    const y=pad.t+i*gap+gap/2-barH/2;
+    const maxW=W-pad.l-pad.r;
+    const w=d.val/5*maxW;
+    const color=d.val>=4?'#085838':d.val>=3?'#D4890A':'#D82018';
+    ctx.fillStyle=color+'30';ctx.beginPath();
+    roundRect(ctx,pad.l,y,w,barH,6);ctx.fill();
+    ctx.fillStyle=color;ctx.beginPath();
+    roundRect(ctx,pad.l,y,w,barH,6);ctx.globalAlpha=0.8;ctx.fill();ctx.globalAlpha=1;
+    ctx.fillStyle=t3c;ctx.font='11px Cairo';ctx.textAlign='right';
+    ctx.fillText(d.name,pad.l-6,y+barH/2+4);
+    ctx.fillStyle=getCSS('--t1');ctx.textAlign='left';ctx.font='bold 12px Cairo';
+    ctx.fillText(d.val.toFixed(1),pad.l+w+6,y+barH/2+4);
+  });
+}
+
+function drawEnrollmentChart(){
+  const c=document.getElementById('chart-enrollment');if(!c)return;
+  const ctx=c.getContext('2d');
+  const rect=c.parentElement.getBoundingClientRect();
+  c.width=rect.width-40;c.height=Math.max(rect.height-60,120);
+  const W=c.width,H=c.height;
+  const data=[
+    {name:t('computerScience'),val:227,color:'#D82018'},
+    {name:t('mathematics'),val:103,color:'#085838'},
+    {name:t('engineering'),val:66,color:'#1D6FA3'},
+  ];
+  const total=data.reduce((s,d)=>s+d.val,0);
+  const cx=W/2,cy=H/2,r=Math.min(cx,cy)-20,ir=r*0.55;
+  ctx.clearRect(0,0,W,H);
+  let startAngle=-Math.PI/2;
+  data.forEach(d=>{
+    const sweep=d.val/total*Math.PI*2;
+    ctx.fillStyle=d.color;ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,startAngle,startAngle+sweep);ctx.closePath();ctx.fill();
+    // Label
+    const mid=startAngle+sweep/2;
+    const lx=cx+Math.cos(mid)*(r+ir)/2;
+    const ly=cy+Math.sin(mid)*(r+ir)/2;
+    ctx.fillStyle='#fff';ctx.font='bold 11px Cairo';ctx.textAlign='center';
+    ctx.fillText(Math.round(d.val/total*100)+'%',lx,ly+4);
+    startAngle+=sweep;
+  });
+  // Center hole
+  ctx.fillStyle=getCSS('--card');ctx.beginPath();ctx.arc(cx,cy,ir,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=getCSS('--t1');ctx.font='bold 16px Cairo';ctx.textAlign='center';ctx.fillText(total,cx,cy+2);
+  ctx.fillStyle=getCSS('--t3');ctx.font='10px Cairo';ctx.fillText(t('students')||'students',cx,cy+16);
+  // Legend below
+  ctx.font='10px Cairo';let lx=10;
+  data.forEach(d=>{
+    ctx.fillStyle=d.color;ctx.fillRect(lx,H-14,8,8);
+    ctx.fillStyle=getCSS('--t3');ctx.textAlign='left';ctx.fillText(d.name,lx+11,H-6);
+    lx+=ctx.measureText(d.name).width+22;
+  });
+}
+
+function drawRoomUtilChart(){
+  const c=document.getElementById('chart-room-util');if(!c)return;
+  const ctx=c.getContext('2d');
+  const rect=c.parentElement.getBoundingClientRect();
+  c.width=rect.width-40;c.height=Math.max(rect.height-60,120);
+  const W=c.width,H=c.height,pad={t:16,r:16,b:28,l:36};
+  const data=ROOMS.map(r=>({name:r.id,val:Math.round(30+Math.random()*60)}));
+  ctx.clearRect(0,0,W,H);
+  const brdL=getCSS('--brd-l'),t3c=getCSS('--t3');
+  const barW=(W-pad.l-pad.r)/data.length*0.65;
+  const gap=(W-pad.l-pad.r)/data.length;
+  // grid lines
+  ctx.strokeStyle=brdL;ctx.lineWidth=0.5;ctx.font='9px Cairo';ctx.fillStyle=t3c;ctx.textAlign='right';
+  for(let i=0;i<=4;i++){
+    const y=pad.t+(H-pad.t-pad.b)*(1-i/4);
+    ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(W-pad.r,y);ctx.stroke();
+    ctx.fillText(i*25+'%',pad.l-4,y+3);
+  }
+  data.forEach((d,i)=>{
+    const x=pad.l+i*gap+gap/2-barW/2;
+    const maxH=H-pad.t-pad.b;
+    const bH=d.val/100*maxH;
+    const y=pad.t+maxH-bH;
+    const color=d.val>80?'#D82018':d.val>60?'#D4890A':'#085838';
+    ctx.fillStyle=color;ctx.beginPath();roundRect(ctx,x,y,barW,bH,4);ctx.fill();
+    ctx.fillStyle=t3c;ctx.font='9px Cairo';ctx.textAlign='center';
+    ctx.fillText(d.name,x+barW/2,H-pad.b+12);
+    ctx.fillStyle=getCSS('--t1');ctx.font='bold 9px Cairo';
+    ctx.fillText(d.val+'%',x+barW/2,y-4);
+  });
+}
+
+function drawSentimentCharts(){
+  drawSentDonut();drawSentTrend();
+}
+function drawSentDonut(){
+  const c=document.getElementById('chart-sent-donut');if(!c)return;
+  const ctx=c.getContext('2d');c.width=180;c.height=180;
+  const cx=90,cy=90,r=70,ir=45;
+  const segments=[{pct:0.62,color:'#085838'},{pct:0.24,color:'#1D6FA3'},{pct:0.14,color:'#D82018'}];
+  ctx.clearRect(0,0,180,180);
+  let startAngle=-Math.PI/2;
+  segments.forEach(s=>{
+    const sweep=s.pct*Math.PI*2;
+    ctx.fillStyle=s.color;ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,startAngle,startAngle+sweep);ctx.closePath();ctx.fill();
+    startAngle+=sweep;
+  });
+  ctx.fillStyle=getCSS('--card');ctx.beginPath();ctx.arc(cx,cy,ir,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=getCSS('--t1');ctx.font='bold 18px Cairo';ctx.textAlign='center';ctx.fillText('487',cx,cy+2);
+  ctx.fillStyle=getCSS('--t3');ctx.font='10px Cairo';ctx.fillText(t('responses'),cx,cy+16);
+}
+function drawSentTrend(){
+  const c=document.getElementById('chart-sent-trend');if(!c)return;
+  const ctx=c.getContext('2d');
+  const rect=c.parentElement.getBoundingClientRect();
+  c.width=rect.width-40;c.height=Math.max(rect.height-60,100);
+  const W=c.width,H=c.height,pad={t:20,r:16,b:28,l:36};
+  const weeks=['W1','W2','W3','W4','W5','W6','W7','W8','W9','W10','W11','W12'];
+  const pos=[55,58,60,59,62,63,61,64,65,63,62,62];
+  const neu=[28,26,25,26,24,23,25,23,22,24,24,24];
+  const neg=[17,16,15,15,14,14,14,13,13,13,14,14];
+  ctx.clearRect(0,0,W,H);
+  const t3c=getCSS('--t3'),brdL=getCSS('--brd-l');
+  ctx.strokeStyle=brdL;ctx.lineWidth=0.5;ctx.font='9px Cairo';ctx.fillStyle=t3c;ctx.textAlign='right';
+  for(let i=0;i<=4;i++){
+    const y=pad.t+(H-pad.t-pad.b)*(1-i/4);
+    ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(W-pad.r,y);ctx.stroke();
+    ctx.fillText(i*25+'%',pad.l-4,y+3);
+  }
+  const xStep=(W-pad.l-pad.r)/(weeks.length-1);
+  ctx.textAlign='center';
+  weeks.forEach((w,i)=>{if(i%2===0)ctx.fillText(w,pad.l+i*xStep,H-pad.b+14);});
+  [[pos,'#085838'],[neu,'#1D6FA3'],[neg,'#D82018']].forEach(([data,color])=>{
+    ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();
+    data.forEach((v,i)=>{
+      const x=pad.l+i*xStep;const y=pad.t+(H-pad.t-pad.b)*(1-v/100);
+      i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+  });
+}
+
+function drawWorkloadChart(){
+  const c=document.getElementById('workload-chart');if(!c)return;
+  const ctx=c.getContext('2d');
+  const rect=c.parentElement.getBoundingClientRect();
+  c.width=rect.width-40;c.height=Math.max(140,rect.height-50);
+  const W=c.width,H=c.height,pad={t:8,r:16,b:16,l:80};
+  ctx.clearRect(0,0,W,H);
+  const t3c=getCSS('--t3');
+  const barH=(H-pad.t-pad.b)/INSTRUCTORS.length*0.6;
+  const gap=(H-pad.t-pad.b)/INSTRUCTORS.length;
+  INSTRUCTORS.forEach((ins,i)=>{
+    const y=pad.t+i*gap+gap/2-barH/2;
+    const hrs=ins.credits*2;
+    const maxW=W-pad.l-pad.r;
+    const w=hrs/24*maxW;
+    const color=hrs>=20?'#D82018':hrs>=14?'#D4890A':'#085838';
+    ctx.fillStyle=color;ctx.beginPath();roundRect(ctx,pad.l,y,w,barH,3);ctx.fill();
+    ctx.fillStyle=t3c;ctx.font='10px Cairo';ctx.textAlign='right';
+    ctx.fillText((lang==='ar'?ins.nameAr:ins.nameEn).replace('Dr. ','').replace('د. ',''),pad.l-4,y+barH/2+3);
+    ctx.fillStyle=getCSS('--t1');ctx.textAlign='left';ctx.font='bold 10px Cairo';
+    ctx.fillText(hrs+'h',pad.l+w+4,y+barH/2+3);
+  });
+}
+
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);
+  ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();
+}
+
+
+// Helper functions for employee panels
+function getRoom(id){return ROOMS.find(r=>r.id===id)||ROOMS[0];}
+function getTodayKey(){return ['sun','mon','tue','wed','thu','fri','sat'][new Date().getDay()];}
+function getEquipStats(){const ok=EQUIP.filter(e=>e.status==='ok').length;const attn=EQUIP.filter(e=>e.status==='attn').length;const out=EQUIP.filter(e=>e.status==='out').length;return{ok,attn,out,total:EQUIP.length};}
+function getOpenIssues(){return ISSUES.filter(i=>i.status==='open'||i.status==='inProgress');}
+function prBadge(pr,c){const m={low:{bg:c.brdL,cl:c.t2},medium:{bg:c.wBg,cl:c.wT},high:{bg:c.rBg,cl:c.rT},critical:{bg:c.rBg,cl:c.rT}};const s=m[pr]||m.low;return `<span class="badge" style="background:${s.bg};color:${s.cl};padding:4px 8px;border-radius:6px;font-size:10px;font-weight:600">${t(pr)}</span>`}
+function stBadge(st,c){const m={open:{bg:c.wBg,cl:c.wT},inProgress:{bg:c.bBg,cl:c.bT},resolved:{bg:c.gBg,cl:c.gT},closed:{bg:c.brdL,cl:c.t3}};const s=m[st]||m.open;return `<span class="badge" style="background:${s.bg};color:${s.cl};padding:4px 8px;border-radius:6px;font-size:10px;font-weight:600">${t(st)}</span>`}
+const ci=(n,s=16)=>icon(n,s);
+function getCSS(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+
+// ==================== PANEL: ROOM SCHEDULES ====================
+function renderRoomSchedules(){
+  const sel=state.selectedRoom?ROOMS.find(r=>r.id===state.selectedRoom):ROOMS[0];
+  if(!state.selectedRoom&&sel)state.selectedRoom=sel.id;
+  const days=['mon','tue','wed','thu','fri'];
+  const dayLabels=[t('mon'),t('tue'),t('wed'),t('thu'),t('fri')];
+  const hours=['08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00'];
+  const sched=ROOM_SCHED[sel.id]||{};
+  const dk=getTodayKey();
+  const roomCards=ROOMS.map(r=>{
+    const todayCount=(ROOM_SCHED[r.id]?.[dk]||[]).length;
+    const now=new Date();const hr=now.getHours();const mn=now.getMinutes();const nowT=`${String(hr).padStart(2,'0')}:${String(mn).padStart(2,'0')}`;
+    const isOcc=(ROOM_SCHED[r.id]?.[dk]||[]).some(s=>nowT>=s.s&&nowT<=s.e);
+    const active=state.selectedRoom===r.id;
+    return `<div class="card" style="padding:12px;cursor:pointer;border:2px solid ${active?'var(--red)':'var(--brd)'};background:${active?'var(--red-bg)':'var(--card)'}" onclick="state.selectedRoom=${jsArg(r.id)};render()">
+      <div style="display:flex;gap:10px;align-items:center">
+        <div style="width:10px;height:10px;border-radius:50%;background:${isOcc?'var(--red)':'var(--grn)'}"></div>
+        <div style="flex:1"><div style="font-weight:700;color:var(--t1)">${esc(r.id)}</div>
+        <div style="font-size:11px;color:var(--t2)">${lang==='ar'?'محاضرة':'Lecture'} · ${esc(r.cap)} ${t('seats')}</div></div>
+        <div style="text-align:right"><div style="font-size:13px;font-weight:700;color:var(--t1)">${esc(todayCount)}</div>
+        <div style="font-size:9px;color:var(--t3)">${t('classesToday')}</div></div>
+      </div></div>`;
+  }).join('');
+  const todayIndex=new Date().getDay()===0?-1:new Date().getDay()-1; // 0=Mon, 1=Tue, ..., 4=Fri, -1 for weekend
+  const todayKey=todayIndex===-1?'':days[todayIndex];
+
+  const schedTable=state.scheduleView==='weekly'?`<table class="data-tbl" style="width:100%;font-size:11px"><thead><tr><th></th>${dayLabels.map(d=>`<th style="text-align:center">${d}</th>`).join('')}</tr></thead><tbody>
+    ${hours.map(hr=>`<tr><td style="font-size:10px;color:var(--t3)">${hr}</td>${days.map(day=>{
+      const cls=(sched[day]||[]).find(s=>s.s===hr);
+      if(!cls)return '<td></td>';
+      return `<td><div style="background:${sel.color}18;border-left:3px solid ${sel.color};padding:6px;border-radius:4px">
+        <div style="font-weight:700;font-size:10px;color:var(--t1)">${esc(cls.code)}</div>
+        <div style="font-size:9px;color:var(--t2)">${esc(lang==='ar'?cls.drAr:cls.dr)}</div>
+        <div style="font-size:9px;color:var(--t3)">${icon('users2',9)} ${esc(cls.n)}</div>
+      </div></td>`;
+    }).join('')}</tr>`).join('')}
+  </tbody></table>`:`
+    ${todayIndex===-1?`<div style="text-align:center;padding:40px;color:var(--t3);">${t('noClasses')||'No classes today'}</div>`:`
+      <table class="data-tbl" style="width:100%;font-size:11px">
+        <thead><tr><th style="width:80px">${t('time')||'Time'}</th><th>${t('course')||'Course'}</th><th>${t('instructor')||'Instructor'}</th><th>${t('students')||'Students'}</th></tr></thead>
+        <tbody>
+          ${hours.map(hr=>{
+            const cls=(sched[todayKey]||[]).find(s=>s.s===hr);
+            if(!cls)return '';
+            return `<tr style="background:${sel.color}18;">
+              <td style="font-weight:600;color:var(--t1)">${hr}</td>
+              <td><span style="font-weight:700;color:${sel.color}">${esc(cls.code)}</span></td>
+              <td style="color:var(--t2)">${esc(lang==='ar'?cls.drAr:cls.dr)}</td>
+              <td style="color:var(--t2)">${icon('users2',12)} ${esc(cls.n)}</td>
+            </tr>`;
+          }).filter(x=>x).join('')}
+        </tbody>
+      </table>
+    `}
+  `;
+
+  return `<div class="dash-layout"><div class="card-header" style="grid-column:1/-1"><span class="card-title">${t('roomSchedules')}</span></div>
+    <div style="display:grid;grid-template-columns:280px 1fr;gap:12px;grid-column:1/-1;height:calc(100vh - 200px)">
+      <div class="flex-col scrollable">${roomCards}</div>
+      <div class="card scrollable">
+        <div class="card-header">
+          <span class="card-title">${esc(sel.id)} — ${esc(sel.cap)} ${t('seats')}</span>
+          <span class="card-actions">
+            <button class="pill-btn${state.scheduleView==='daily'?' active':''}" onclick="setScheduleView('daily')">${t('daily')}</button>
+            <button class="pill-btn${state.scheduleView==='weekly'?' active':''}" onclick="setScheduleView('weekly')">${t('weekly')}</button>
+          </span>
+        </div>
+        ${schedTable}
+      </div>
+    </div></div>`;
+}
+
+// ==================== PANEL: EQUIPMENT MANAGEMENT ====================
+function renderEquipmentMgmt(){
+  const filtered=EQUIP.filter(e=>{
+    if(state.equipFilter!=='all'&&e.status!==state.equipFilter)return false;
+    if(state.equipRoom!=='all'&&e.room!==state.equipRoom)return false;
+    return true;
+  });
+  const stMap={ok:{bg:'var(--grn-bg)',cl:'var(--grn-t)',l:t('operational')},attn:{bg:'var(--wrn-bg)',cl:'var(--wrn-t)',l:t('needsAttn')},out:{bg:'var(--red-bg)',cl:'var(--red-t)',l:t('outOfSvc')}};
+  const equipRows=filtered.map(e=>{
+    const st=stMap[e.status]||stMap.ok;
+    return `<tr><td><div style="display:flex;align-items:center;gap:10px">
+      <div style="width:36px;height:36px;border-radius:8px;background:${st.bg};display:flex;align-items:center;justify-content:center">${icon('equipment',16)}</div>
+      <div><div style="font-weight:600;color:var(--t1)">${lang==='ar'?e.itemAr:e.item}</div>
+      <div style="font-size:11px;color:var(--t2)">${e.model} · ${e.room}</div></div>
+    </div></td><td style="text-align:center"><span class="badge" style="background:${st.bg};color:${st.cl}">${st.l}</span></td>
+    <td style="font-size:11px;color:var(--t3)">${t('lastChecked')}: ${e.checked}${e.note?'<br><span style="color:var(--wrn-t)">'+e.note+'</span>':''}</td></tr>`;
+  }).join('');
+  return `<div class="panel-full"><div class="card-header">
+    <span class="card-title">${t('equipmentMgmt')}</span>
+    <select class="form-input" style="width:140px;height:32px;margin:0 8px" onchange="state.equipRoom=this.value;render()">
+      <option value="all">${t('all')} ${t('rooms')}</option>${ROOMS.map(r=>`<option value="${esc(r.id)}" ${state.equipRoom===r.id?'selected':''}>${esc(r.id)}</option>`).join('')}
+    </select>
+    <span class="card-actions">
+      ${['all','ok','attn','out'].map(f=>`<button class="pill-btn${state.equipFilter===f?' active':''}" onclick="state.equipFilter='${f}';render()">${t(f==='all'?'all':f==='ok'?'operational':f==='attn'?'needsAttn':'outOfSvc')}</button>`).join('')}
+    </span></div>
+    <div class="card scrollable panel-body"><table class="data-tbl"><thead><tr><th>${t('equipment')}</th><th style="text-align:center">${t('status')}</th><th>${t('details')}</th></tr></thead><tbody>${equipRows}</tbody></table></div>
+  </div>`;
+}
+
+// ==================== PANEL: ISSUE REPORTS ====================
+function renderIssueReports(){
+  const sel=state.selectedIssue?ISSUES.find(i=>i.id===state.selectedIssue):ISSUES[0];
+  if(!state.selectedIssue&&sel)state.selectedIssue=sel.id;
+  const c={brdL:'var(--brd-l)',t1:'var(--t1)',t2:'var(--t2)',t3:'var(--t3)',rBg:'var(--red-bg)',rT:'var(--red-t)',gBg:'var(--grn-bg)',gT:'var(--grn-t)',bBg:'var(--blu-bg)',bT:'var(--blu-t)',wBg:'var(--wrn-bg)',wT:'var(--wrn-t)',red:'var(--red)',grn:'var(--grn)',input:'var(--input-bg)'};
+  const issueList=ISSUES.map(iss=>{
+    const active=state.selectedIssue===iss.id;
+    return `<div class="card" style="padding:12px;cursor:pointer;border:2px solid ${active?c.red:c.brdL};background:${active?c.rBg:'var(--card)'}" onclick="state.selectedIssue='${iss.id}';render()">
+      <div style="display:flex;gap:6px;align-items:center;margin-bottom:4px">
+        <span style="font-size:11px;font-weight:700;color:${c.rT}">#${iss.id}</span>
+        <span style="font-size:10px;color:${c.t3}">${iss.room} · ${iss.date}</span>
+      </div>
+      <div style="font-size:12px;font-weight:600;color:${c.t1};margin:4px 0">${lang==='ar'?iss.titleAr:iss.title}</div>
+      <div style="display:flex;gap:6px">${prBadge(iss.priority,c)} ${stBadge(iss.status,c)}</div>
+    </div>`;
+  }).join('');
+  const timeline=sel?sel.timeline.map((tl,i)=>`<div style="display:flex;gap:12px;padding-bottom:16px;position:relative">
+    <div style="width:10px;height:10px;border-radius:50%;background:${i===sel.timeline.length-1?c.red:c.grn};margin-top:4px;z-index:1"></div>
+    ${i<sel.timeline.length-1?`<div style="position:absolute;left:4px;top:14px;bottom:0;width:2px;background:${c.brdL}"></div>`:''}
+    <div style="flex:1"><div style="font-size:11px;font-weight:600;color:${c.t1}">${lang==='ar'?tl.evAr:tl.ev}</div>
+    <div style="font-size:10px;color:${c.t3};margin-top:2px">${tl.d}</div></div>
+  </div>`).join(''):'';
+  return `<div class="dash-layout"><div class="card-header" style="grid-column:1/-1">
+    <span class="card-title">${t('issueReports')}</span>
+    <span class="card-actions"><button class="pill-btn red" onclick="openReportIssueModal()">${icon('plus',14)} ${t('reportNew')}</button></span>
+  </div><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;grid-column:1/-1;height:calc(100vh - 200px)">
+    <div class="flex-col scrollable">${issueList}</div>
+    <div class="card scrollable">${sel?`<div class="card-header">
+      <span class="card-title">#ISS-${sel.id}</span>${prBadge(sel.priority,c)} ${stBadge(sel.status,c)}
+    </div><div style="font-size:16px;font-weight:600;color:${c.t1};margin-bottom:6px">${lang==='ar'?sel.titleAr:sel.title}</div>
+    <div style="font-size:12px;color:${c.t2};margin-bottom:16px">${t('filedBy')}: Admin · ${sel.room} · ${sel.date}</div>
+    <div style="font-size:12px;font-weight:600;color:${c.t3};margin-bottom:10px;text-transform:uppercase">Timeline</div>
+    ${timeline}`:`<div style="display:flex;align-items:center;justify-content:center;height:100%;color:${c.t3}">Select an issue</div>`}</div>
+  </div></div>`;
+}
+
+function selectIssue(id){state.selectedIssue=id;render();}
+function setEquipFilter(f){state.equipFilter=f;render();}
+function setEquipRoom(r){state.equipRoom=r;render();}
+
+// ==================== INIT ====================
+render();
+loadCurrentUser()
+  .then(()=>{state.currentUser=window.currentUser;return loadAdminData();})
+  .catch(error=>{state.adminError=error.message||'Failed to load admin dashboard.';render();alert(state.adminError);});
+</script>
+</body>
+</html>

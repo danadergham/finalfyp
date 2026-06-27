@@ -1,0 +1,1587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LU Scheduler - Student Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Main container */
+    #app {
+      width: 100%;
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 56px;
+      display: flex;
+      flex-direction: column;
+      padding: 12px 0;
+      transition: width 0.2s;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .sidebar.open {
+      width: 190px;
+    }
+
+    .sidebar-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 0 12px;
+      justify-content: center;
+      margin-bottom: 8px;
+    }
+
+    .sidebar.open .sidebar-header {
+      padding: 0 14px 12px;
+      justify-content: flex-start;
+    }
+
+    .logo {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .logo-text {
+      font-size: 13px;
+      font-weight: 700;
+      display: none;
+    }
+
+    .sidebar.open .logo-text {
+      display: block;
+    }
+
+    .nav-items {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 0;
+      justify-content: center;
+      background: transparent;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12px;
+      margin: 1px 6px;
+      min-height: 36px;
+      width: 38px;
+      transition: all 0.15s;
+      position: relative;
+    }
+
+    .sidebar.open .nav-item {
+      padding: 7px 14px;
+      justify-content: flex-start;
+      width: calc(100% - 12px);
+    }
+
+    .nav-item.active {
+      font-weight: 600;
+    }
+
+    .nav-item span {
+      display: none;
+    }
+
+    .sidebar.open .nav-item span {
+      display: inline;
+    }
+
+    .nav-badge {
+      font-size: 9px;
+      font-weight: 700;
+      border-radius: 8px;
+      padding: 0px 4px;
+      min-width: 14px;
+      text-align: center;
+      position: absolute;
+      top: 2px;
+    }
+
+    .sidebar.open .nav-badge {
+      position: static;
+      margin-left: auto;
+    }
+
+    .sidebar[dir="rtl"].open .nav-badge {
+      margin-left: 0;
+      margin-right: auto;
+    }
+
+    .toggle-btn {
+      position: absolute;
+      top: 52px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      z-index: 10;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 8px;
+    }
+
+    /* Main content */
+    .main-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    /* Top bar */
+    .topbar {
+      height: 48px;
+      display: flex;
+      align-items: center;
+      padding: 0 18px;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .search-box {
+      flex: 1;
+      max-width: 300px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 8px;
+      padding: 5px 12px;
+    }
+
+    .search-box input {
+      border: none;
+      background: transparent;
+      outline: none;
+      font-size: 12px;
+      font-family: 'Cairo', sans-serif;
+      width: 100%;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+    }
+
+    [dir="rtl"] .topbar-actions {
+      margin-left: 0;
+      margin-right: auto;
+    }
+
+    .pill-btn {
+      padding: 3px 10px;
+      border-radius: 16px;
+      font-size: 10px;
+      font-weight: 600;
+      font-family: 'Cairo', sans-serif;
+      cursor: pointer;
+      letter-spacing: 0.04em;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: transparent;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border-radius: 50%;
+      width: 30px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      position: relative;
+    }
+
+    .user-profile {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 8px 2px 2px;
+      border-radius: 20px;
+      cursor: pointer;
+    }
+
+    .user-avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .user-name {
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    /* Dashboard grid */
+    .dashboard-grid {
+      flex: 1;
+      padding: 14px;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      grid-template-rows: auto 1fr 1fr;
+      gap: 12px;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .card {
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    /* Stats row */
+    .stats-row {
+      grid-column: 1/-1;
+      display: flex;
+      gap: 10px;
+    }
+
+    .welcome-text {
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      margin-right: 4px;
+    }
+
+    [dir="rtl"] .welcome-text {
+      margin-right: 0;
+      margin-left: 4px;
+    }
+
+    .welcome-label {
+      font-size: 11px;
+    }
+
+    .welcome-name {
+      font-size: 16px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .stat-card {
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .stat-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .stat-info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stat-label {
+      font-size: 9px;
+      letter-spacing: 0.04em;
+      font-weight: 600;
+    }
+
+    .stat-value {
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    /* Card headers */
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 4px;
+      margin-left: auto;
+    }
+
+    [dir="rtl"] .card-actions {
+      margin-left: 0;
+      margin-right: auto;
+    }
+
+    /* Agenda */
+    .agenda-card {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .agenda-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .agenda-item {
+      display: flex;
+      gap: 0;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .agenda-date {
+      width: 50px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 0;
+      flex-shrink: 0;
+    }
+
+    .agenda-date-day {
+      font-size: 9px;
+      font-weight: 500;
+    }
+
+    .agenda-date-num {
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .agenda-details {
+      flex: 1;
+      padding: 8px 12px;
+      min-width: 0;
+    }
+
+    .agenda-course {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .course-id {
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .course-name {
+      font-size: 11px;
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .next-badge {
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 9px;
+      font-weight: 600;
+      flex-shrink: 0;
+      margin-left: auto;
+    }
+
+    [dir="rtl"] .next-badge {
+      margin-left: 0;
+      margin-right: auto;
+    }
+
+    .agenda-meta {
+      display: flex;
+      gap: 10px;
+      font-size: 10px;
+      margin-top: 3px;
+    }
+
+    .meta-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    /* Schedule */
+    .schedule-card {
+      padding: 14px 16px;
+      grid-column: span 2;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .schedule-table-wrapper {
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .schedule-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+
+    .schedule-table thead th {
+      padding: 6px 8px;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .schedule-table thead th:first-child {
+      width: 50px;
+      text-align: left;
+    }
+
+    [dir="rtl"] .schedule-table thead th:first-child {
+      text-align: right;
+    }
+
+    .schedule-table thead th:not(:first-child) {
+      padding: 6px 4px;
+      text-align: center;
+    }
+
+    .schedule-table tbody td {
+      padding: 2px 2px;
+    }
+
+    .schedule-table tbody td:first-child {
+      padding: 8px 8px;
+      font-size: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .schedule-class {
+      border-radius: 0;
+      padding: 5px 7px;
+    }
+
+    .schedule-class-id {
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .schedule-class-time {
+      font-size: 9px;
+      margin-top: 1px;
+    }
+
+    .schedule-class-room {
+      font-size: 9px;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      margin-top: 1px;
+    }
+
+    /* Courses */
+    .courses-card {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .courses-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .course-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .course-color {
+      width: 4px;
+      height: 32px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .course-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .course-info-id {
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .course-info-name {
+      font-size: 10px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .course-meta {
+      text-align: right;
+      flex-shrink: 0;
+      font-size: 10px;
+    }
+
+    /* Attendance */
+    .attendance-card {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .attendance-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .attendance-item {
+      margin-bottom: 4px;
+    }
+
+    .attendance-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .attendance-course {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .attendance-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .attendance-stats {
+      font-size: 10px;
+    }
+
+    .attendance-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .attendance-rate {
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .status-badge {
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 9px;
+      font-weight: 600;
+    }
+
+    .progress-bar {
+      height: 4px;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 0.3s;
+    }
+
+    /* Notifications */
+    .notifications-card {
+      padding: 14px 16px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .notifications-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .notification-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 8px 0;
+      cursor: pointer;
+    }
+
+    .notification-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .notification-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .notification-title {
+      font-size: 11px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .notification-body {
+      font-size: 10px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .notification-time {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .notification-time-text {
+      font-size: 9px;
+    }
+
+    .notification-unread-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+
+    /* Feedback CTA */
+    .feedback-cta {
+      padding: 14px 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .feedback-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .feedback-text {
+      flex: 1;
+    }
+
+    .feedback-title {
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .feedback-subtitle {
+      font-size: 10px;
+    }
+
+    /* Feedback Modal */
+    .modal-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+
+    .modal-content {
+      padding: 20px 24px;
+      width: 100%;
+      max-width: 460px;
+      max-height: 90vh;
+      overflow-y: auto;
+      position: relative;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      font-size: 18px;
+      font-weight: 500;
+    }
+
+    .modal-select {
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-family: 'Cairo', sans-serif;
+      outline: none;
+      margin-bottom: 14px;
+    }
+
+    .rating-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .rating-label {
+      font-size: 11px;
+      margin-bottom: 4px;
+    }
+
+    .stars {
+      display: flex;
+      gap: 1px;
+    }
+
+    .star-btn {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      font-size: 20px;
+      line-height: 1;
+      padding: 0;
+    }
+
+    .feedback-textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-family: 'Cairo', sans-serif;
+      outline: none;
+      resize: none;
+      box-sizing: border-box;
+    }
+
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .toggle-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .toggle-switch {
+      width: 32px;
+      height: 17px;
+      border-radius: 9px;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .toggle-knob {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #fff;
+      position: absolute;
+      top: 2px;
+      transition: left 0.2s, right 0.2s;
+    }
+
+    .submit-btn {
+      padding: 7px 18px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: 'Cairo', sans-serif;
+      border: none;
+      cursor: pointer;
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .submit-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Icons - Using simple SVG paths */
+    .icon {
+      width: 16px;
+      height: 16px;
+      display: inline-block;
+      vertical-align: middle;
+    }
+
+    .icon-sm {
+      width: 12px;
+      height: 12px;
+    }
+
+    .icon-xs {
+      width: 10px;
+      height: 10px;
+    }
+
+    .no-class-msg {
+      font-size: 11px;
+      text-align: center;
+      padding: 20px 0;
+    }
+
+    .col-span-3 {
+      grid-column: 1/-1;
+    }
+
+    .notif-badge {
+      padding: 1px 7px;
+      border-radius: 8px;
+      font-size: 9px;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+
+  <script>
+    // Lucide icons as SVG strings
+    const icons = {
+      ChevronLeft: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>',
+      ChevronRight: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>',
+      LayoutDashboard: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>',
+      BookOpen: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
+      CalendarDays: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/></svg>',
+      ClipboardCheck: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>',
+      Bell: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
+      Star: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+      Sun: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>',
+      Moon: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
+      Globe: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" x2="22" y1="12" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
+      Search: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>',
+      Download: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>',
+      Clock: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+      MapPin: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>',
+      CheckCircle: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+      Send: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>',
+      Eye: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
+      EyeOff: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>',
+      FileText: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><line x1="10" x2="8" y1="9" y2="9"/></svg>',
+      LogOut: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>',
+      Settings: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>',
+      Users: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    };
+
+    function createIcon(name, size = 16) {
+      const div = document.createElement('div');
+      div.innerHTML = icons[name];
+      const svg = div.firstChild;
+      svg.setAttribute('width', size);
+      svg.setAttribute('height', size);
+      svg.style.display = 'inline-block';
+      svg.style.verticalAlign = 'middle';
+      return svg;
+    }
+
+    // Translations
+    const tr = {
+      en: {
+        dashboard:"Dashboard",courses:"My courses",schedule:"Schedule",attendance:"Attendance",
+        notifications:"Notifications",feedback:"Feedback",settings:"Settings",logout:"Log out",
+        search:"Search courses, schedule...",welcome:"Welcome back,",studentName:"Ahmad Hassan",
+        agenda:"AGENDA",allEvents:"ALL EVENTS",next:"Next",
+        noClass:"No more classes today.",
+        credits:"Credits",activeCourses:"Active courses",progress:"Semester",
+        myCourses:"MY COURSES",viewAll:"VIEW ALL",register:"REGISTER",
+        cr:"cr",sec:"Sec",instructor:"Dr.",enrolled:"students",
+        weeklySchedule:"SCHEDULE",weekly:"WEEKLY",daily:"DAILY",export:"EXPORT",
+        mon:"MON",tue:"TUE",wed:"WED",thu:"THU",fri:"FRI",
+        attendanceTitle:"ATTENDANCE",viewLogs:"LOGS",sendExcuse:"EXCUSE",
+        present:"P",absent:"A",excused:"E",
+        absLeft:"left",dropRisk:"Drop risk!",safe:"Safe",
+        notifTitle:"NOTIFICATIONS",markRead:"MARK READ",
+        justNow:"Now",hoursAgo:"{0}h",daysAgo:"{0}d",
+        feedbackTitle:"FEEDBACK",evalLogs:"EVAL LOGS",
+        feedbackCta:"Submit course evaluations",openForm:"OPEN FORM",
+        selectCourse:"Select course...",courseR:"Course",instrR:"Instructor",
+        yourFeedback:"Comments",fbPlaceholder:"Share your experience (min 20 chars)...",
+        anon:"Anonymous",submit:"Submit",charMin:"{0}/20",
+      },
+      ar: {
+        dashboard:"الرئيسية",courses:"موادي",schedule:"الجدول",attendance:"الحضور",
+        notifications:"الإشعارات",feedback:"التقييم",settings:"الإعدادات",logout:"خروج",
+        search:"بحث في المواد، الجدول...",welcome:"أهلاً،",studentName:"أحمد حسن",
+        agenda:"جدول اليوم",allEvents:"كل الأحداث",next:"التالي",
+        noClass:"لا حصص إضافية اليوم.",
+        credits:"أرصدة",activeCourses:"المواد",progress:"الفصل",
+        myCourses:"موادي",viewAll:"الكل",register:"تسجيل",
+        cr:"ر",sec:"شعبة",instructor:"د.",enrolled:"طالب",
+        weeklySchedule:"الجدول",weekly:"أسبوعي",daily:"يومي",export:"تصدير",
+        mon:"إثنين",tue:"ثلاثاء",wed:"أربعاء",thu:"خميس",fri:"جمعة",
+        attendanceTitle:"الحضور",viewLogs:"السجلات",sendExcuse:"عذر",
+        present:"ح",absent:"غ",excused:"ع",
+        absLeft:"متبقي",dropRisk:"خطر حذف!",safe:"آمن",
+        notifTitle:"الإشعارات",markRead:"قراءة الكل",
+        justNow:"الآن",hoursAgo:"{0}س",daysAgo:"{0}ي",
+        feedbackTitle:"التقييم",evalLogs:"السجلات",
+        feedbackCta:"قدّم تقييم المواد",openForm:"فتح النموذج",
+        selectCourse:"اختر مادة...",courseR:"المادة",instrR:"المدرّس",
+        yourFeedback:"ملاحظات",fbPlaceholder:"شاركنا تجربتك (20 حرف على الأقل)...",
+        anon:"مجهول",submit:"إرسال",charMin:"{0}/20",
+      },
+    };
+
+    // Data
+    const COURSES = [
+      { id:"CSC310",name:"Data Structures",nameAr:"هياكل البيانات",credits:3,sec:"A",dr:"Dr. Mansour",drAr:"د. منصور",n:42,color:"#D82018" },
+      { id:"CSC320",name:"Algorithms",nameAr:"الخوارزميات",credits:3,sec:"B",dr:"Dr. Haddad",drAr:"د. حداد",n:38,color:"#085838" },
+      { id:"MTH201",name:"Linear Algebra",nameAr:"الجبر الخطي",credits:3,sec:"A",dr:"Dr. Farah",drAr:"د. فرح",n:55,color:"#1D6FA3" },
+      { id:"CSC350",name:"Database Systems",nameAr:"قواعد البيانات",credits:3,sec:"A",dr:"Dr. Karam",drAr:"د. كرم",n:36,color:"#7C4DBC" },
+      { id:"ENG201",name:"Technical English",nameAr:"إنجليزية تقنية",credits:2,sec:"C",dr:"Dr. Aoun",drAr:"د. عون",n:60,color:"#D4890A" },
+    ];
+
+    const SCHED = {
+      mon:[{id:"CSC310",s:"08:00",e:"09:30",r:"B204"},{id:"MTH201",s:"10:00",e:"11:30",r:"A101"}],
+      tue:[{id:"CSC320",s:"09:00",e:"10:30",r:"B310"},{id:"ENG201",s:"13:00",e:"14:30",r:"C105"}],
+      wed:[{id:"CSC310",s:"08:00",e:"09:30",r:"B204"},{id:"CSC350",s:"11:00",e:"12:30",r:"Lab3"}],
+      thu:[{id:"CSC320",s:"09:00",e:"10:30",r:"B310"},{id:"MTH201",s:"10:00",e:"11:30",r:"A101"},{id:"ENG201",s:"13:00",e:"14:30",r:"C105"}],
+      fri:[{id:"CSC350",s:"11:00",e:"12:30",r:"Lab3"}],
+    };
+
+    const ATT = [
+      {cid:"CSC310",tot:24,p:22,a:1,ex:1,mx:6},
+      {cid:"CSC320",tot:24,p:20,a:3,ex:1,mx:6},
+      {cid:"MTH201",tot:24,p:23,a:1,ex:0,mx:6},
+      {cid:"CSC350",tot:20,p:15,a:4,ex:1,mx:5},
+      {cid:"ENG201",tot:24,p:24,a:0,ex:0,mx:6},
+    ];
+
+    const NOTIFS = [
+      {id:1,type:"schedule",t:"Room change — CSC310",tAr:"تغيير قاعة — CSC310",b:"B204 → B210 on Wed",bAr:"B204 → B210 الأربعاء",time:"now",read:false},
+      {id:2,type:"announce",t:"Midterm schedule published",tAr:"جدول النصفي نُشر",b:"Check exam section",bAr:"راجع قسم الامتحانات",time:"2h",read:false},
+      {id:3,type:"absence",t:"Excuse approved — CSC320",tAr:"تمت الموافقة — CSC320",b:"March 10 approved",bAr:"10 آذار تمت الموافقة",time:"1d",read:true},
+      {id:4,type:"schedule",t:"Cancelled — MTH201 Thu",tAr:"إلغاء — MTH201 خميس",b:"Instructor absence",bAr:"غياب المدرّس",time:"2d",read:true},
+    ];
+
+    // State
+    let state = {
+      lang: 'en',
+      dark: false,
+      sbOpen: false,
+      activeNav: 'dashboard',
+      notifs: [...NOTIFS],
+      fbOpen: false,
+      fbCourse: '',
+      fbCR: 0,
+      fbIR: 0,
+      fbTxt: '',
+      fbAnon: true,
+    };
+
+    function t(key) {
+      return tr[state.lang]?.[key] || tr.en[key] || key;
+    }
+
+    function gc(id) {
+      return COURSES.find(c => c.id === id);
+    }
+
+    function getColors() {
+      const dark = state.dark;
+      return {
+        bg: dark ? "#0D1017" : "#F0F1F4",
+        card: dark ? "#161B26" : "#FFFFFF",
+        sb: dark ? "#111620" : "#FFFFFF",
+        brd: dark ? "#1E2433" : "#E3E5EA",
+        brdL: dark ? "#252B3B" : "#EDEEF2",
+        t1: dark ? "#F0F1F4" : "#1A1C23",
+        t2: dark ? "#8892A8" : "#5A5F72",
+        t3: dark ? "#4E5670" : "#9CA1B0",
+        red: "#D82018",
+        rBg: dark ? "#2A1215" : "#FDF2F1",
+        rT: dark ? "#F87171" : "#D82018",
+        grn: "#085838",
+        gBg: dark ? "#0C1E18" : "#EDF7F1",
+        gT: dark ? "#4ADE80" : "#085838",
+        blu: "#1D6FA3",
+        bBg: dark ? "#0E1A28" : "#EEF5FC",
+        bT: dark ? "#60A5FA" : "#1D6FA3",
+        wrn: "#D4890A",
+        wBg: dark ? "#261D08" : "#FEF8ED",
+        wT: dark ? "#FBBF24" : "#92610A",
+      };
+    }
+
+    function render() {
+      const c = getColors();
+      const rtl = state.lang === 'ar';
+      const unread = state.notifs.filter(n => !n.read).length;
+      const dayKey = ["sun","mon","tue","wed","thu","fri","sat"][new Date().getDay()];
+      const todayCls = SCHED[dayKey] || [];
+      const dayNames = rtl ? ["أحد","إثنين","ثلاثاء","أربعاء","خميس","جمعة","سبت"] : ["SUN","MON","TUE","WED","THU","FRI","SAT"];
+
+      const app = document.getElementById('app');
+      app.setAttribute('dir', rtl ? 'rtl' : 'ltr');
+      app.style.background = c.bg;
+      app.style.color = c.t1;
+
+      app.innerHTML = `
+        <!-- Feedback Modal -->
+        <div class="modal-overlay ${state.fbOpen ? '' : 'hidden'}" id="feedbackModal">
+          <div class="modal-content card" style="background: ${c.card}; border: 1px solid ${c.brd};">
+            <div class="modal-header" style="border-bottom: 1px solid ${c.brd};">
+              <span class="modal-title" style="color: ${c.t1};">${t('feedbackTitle')}</span>
+              <button class="modal-close" style="color: ${c.t3};" onclick="closeFeedbackModal()">✕</button>
+            </div>
+            <select class="modal-select" style="border: 1px solid ${c.brd}; background: ${c.card}; color: ${state.fbCourse ? c.t1 : c.t3};"
+              dir="${rtl ? 'rtl' : 'ltr'}" onchange="updateFbCourse(this.value)">
+              <option value="">${t('selectCourse')}</option>
+              ${COURSES.map(co => `<option value="${co.id}" ${state.fbCourse === co.id ? 'selected' : ''}>${co.id} — ${rtl ? co.nameAr : co.name}</option>`).join('')}
+            </select>
+            ${state.fbCourse ? `
+              <div class="rating-grid">
+                <div>
+                  <div class="rating-label" style="color: ${c.t2};">${t('courseR')}</div>
+                  <div class="stars">
+                    ${[1,2,3,4,5].map(s => `<button class="star-btn" style="color: ${s <= state.fbCR ? '#F59E0B' : (state.dark ? '#2A2D36' : '#D5D7DE')};" onclick="updateRating('fbCR', ${s})">★</button>`).join('')}
+                  </div>
+                </div>
+                <div>
+                  <div class="rating-label" style="color: ${c.t2};">${t('instrR')}</div>
+                  <div class="stars">
+                    ${[1,2,3,4,5].map(s => `<button class="star-btn" style="color: ${s <= state.fbIR ? '#F59E0B' : (state.dark ? '#2A2D36' : '#D5D7DE')};" onclick="updateRating('fbIR', ${s})">★</button>`).join('')}
+                  </div>
+                </div>
+              </div>
+              <div style="margin-bottom: 14px;">
+                <div style="display: flex; justify-content: space-between; font-size: 11px; color: ${c.t2}; margin-bottom: 4px;">
+                  <span>${t('yourFeedback')}</span>
+                  <span style="color: ${state.fbTxt.length >= 20 ? c.gT : c.t3};">${t('charMin').replace('{0}', state.fbTxt.length)}</span>
+                </div>
+                <textarea class="feedback-textarea" rows="3"
+                  style="border: 1px solid ${c.brd}; background: ${state.dark ? '#1A1F2E' : '#F8F9FB'}; color: ${c.t1};"
+                  placeholder="${t('fbPlaceholder')}" dir="${rtl ? 'rtl' : 'ltr'}"
+                  oninput="updateFbTxt(this.value)">${state.fbTxt}</textarea>
+              </div>
+              <div class="modal-footer">
+                <label class="toggle-label" style="color: ${c.t2};" onclick="toggleAnon()">
+                  <div class="toggle-switch" style="background: ${state.fbAnon ? c.red : (state.dark ? '#2A2D36' : '#D1D5DB')};">
+                    <div class="toggle-knob" style="${rtl ? (state.fbAnon ? 'right: 2px;' : 'right: 17px;') : (state.fbAnon ? 'left: 17px;' : 'left: 2px;')}"></div>
+                  </div>
+                  ${state.fbAnon ? icons.EyeOff.replace('width="24"', 'width="12"').replace('height="24"', 'height="12"') : icons.Eye.replace('width="24"', 'width="12"').replace('height="24"', 'height="12"')}
+                  ${t('anon')}
+                </label>
+                <button class="submit-btn" style="background: ${c.red};" ${state.fbTxt.length < 20 || state.fbCR === 0 ? 'disabled' : ''}>
+                  ${icons.Send.replace('width="24"', 'width="12"').replace('height="24"', 'height="12"')}
+                  ${t('submit')}
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="sidebar ${state.sbOpen ? 'open' : ''}" dir="${rtl ? 'rtl' : 'ltr'}"
+          style="background: ${c.sb}; border-${rtl ? 'left' : 'right'}: 1px solid ${c.brd};">
+          <div class="sidebar-header" style="border-bottom: 1px solid ${c.brd};">
+            <div class="logo" style="background: ${c.red};">LU</div>
+            <span class="logo-text" style="color: ${c.t1};">LUScheduler</span>
+          </div>
+          <div class="nav-items">
+            ${[
+              {k:"dashboard", icon:"LayoutDashboard"},
+              {k:"courses", icon:"BookOpen"},
+              {k:"schedule", icon:"CalendarDays"},
+              {k:"attendance", icon:"ClipboardCheck"},
+              {k:"notifications", icon:"Bell"},
+              {k:"feedback", icon:"Star"}
+            ].map(({k, icon}) => {
+              const active = state.activeNav === k;
+              return `
+                <button class="nav-item ${active ? 'active' : ''}"
+                  style="background: ${active ? c.rBg : 'transparent'}; color: ${active ? c.rT : c.t3};"
+                  onclick="setActiveNav('${k}')">
+                  ${icons[icon].replace('width="24"', 'width="17"').replace('height="24"', 'height="17"')}
+                  <span>${t(k)}</span>
+                  ${k === 'notifications' && unread > 0 ? `
+                    <span class="nav-badge" style="background: ${c.red}; color: #fff; ${rtl ? 'left' : 'right'}: ${state.sbOpen ? 'auto' : '2px'};">${unread}</span>
+                  ` : ''}
+                </button>
+              `;
+            }).join('')}
+          </div>
+          <button class="toggle-btn" style="background: ${c.card}; border: 1px solid ${c.brd}; color: ${c.t3}; ${rtl ? 'left' : 'right'}: -12px;"
+            onclick="toggleSidebar()">
+            ${state.sbOpen ? (rtl ? icons.ChevronRight : icons.ChevronLeft) : (rtl ? icons.ChevronLeft : icons.ChevronRight)}
+          </button>
+          <div class="sidebar-footer" style="border-top: 1px solid ${c.brd};">
+            ${[{k:"settings", icon:"Settings"}, {k:"logout", icon:"LogOut"}].map(({k, icon}) => `
+              <button class="nav-item" style="color: ${c.t3}; min-height: 34px;">
+                ${icons[icon].replace('width="24"', 'width="15"').replace('height="24"', 'height="15"')}
+                <span>${t(k)}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+          <!-- Top Bar -->
+          <div class="topbar" style="background: ${c.card}; border-bottom: 1px solid ${c.brd};">
+            <div class="search-box" style="background: ${state.dark ? '#1A1F2E' : '#F4F5F7'};">
+              ${icons.Search.replace('width="24"', 'width="13"').replace('height="24"', 'height="13"').replace('stroke="currentColor"', `stroke="${c.t3}"`)}
+              <input placeholder="${t('search')}" dir="${rtl ? 'rtl' : 'ltr'}" style="color: ${c.t1};">
+            </div>
+            <div class="topbar-actions">
+              <button class="pill-btn" style="border: 1.5px solid ${c.brd}; color: ${c.t2};" onclick="toggleLang()">
+                ${icons.Globe.replace('width="24"', 'width="11"').replace('height="24"', 'height="11"')}
+                ${state.lang === 'en' ? 'عربي' : 'EN'}
+              </button>
+              <button class="icon-btn" style="border: 1px solid ${c.brd}; color: ${c.t2};" onclick="toggleDark()">
+                ${state.dark ? icons.Sun.replace('width="24"', 'width="13"').replace('height="24"', 'height="13"') : icons.Moon.replace('width="24"', 'width="13"').replace('height="24"', 'height="13"')}
+              </button>
+              <button class="icon-btn" style="border: 1px solid ${c.brd}; color: ${c.t2};" onclick="setActiveNav('notifications')">
+                ${icons.Bell.replace('width="24"', 'width="13"').replace('height="24"', 'height="13"')}
+                ${unread > 0 ? `<span style="position: absolute; top: -2px; right: -2px; width: 14px; height: 14px; border-radius: 50%; background: ${c.red}; color: #fff; font-size: 8px; font-weight: 700; display: flex; align-items: center; justify-content: center;">${unread}</span>` : ''}
+              </button>
+              <div class="user-profile" style="border: 1px solid ${c.brd};">
+                <div class="user-avatar" style="background: ${c.red};">${rtl ? 'أح' : 'AH'}</div>
+                <span class="user-name" style="color: ${c.t1};">${t('studentName')}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dashboard Grid -->
+          <div class="dashboard-grid">
+            <!-- Stats Row -->
+            <div class="stats-row">
+              <div class="welcome-text" style="color: ${c.t2};">
+                <span class="welcome-label" style="color: ${c.t3};">${t('welcome')}</span>
+                <span class="welcome-name" style="color: ${c.t1};">${t('studentName')}</span>
+              </div>
+              ${[
+                {v:"14/18", l:t('credits'), icon:"BookOpen"},
+                {v:"5", l:t('activeCourses'), icon:"FileText"},
+                {v:"67%", l:t('progress'), icon:"Clock"}
+              ].map(s => `
+                <div class="stat-card card" style="background: ${c.card}; border: 1px solid ${c.brd};">
+                  <div class="stat-icon" style="background: ${c.rBg};">
+                    ${icons[s.icon].replace('width="24"', 'width="14"').replace('height="24"', 'height="14"').replace('stroke="currentColor"', `stroke="${c.rT}"`)}
+                  </div>
+                  <div class="stat-info">
+                    <div class="stat-label" style="color: ${c.t3};">${s.l}</div>
+                    <div class="stat-value" style="color: ${c.t1};">${s.v}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <!-- Agenda -->
+            <div class="agenda-card card" style="background: ${c.card}; border: 1px solid ${c.brd};">
+              <div class="card-header">
+                <span class="card-title" style="color: ${c.t1};">${t('agenda')}</span>
+                <span class="card-actions">
+                  <button class="pill-btn" style="border: 1.5px solid ${c.brd}; color: ${c.t2};">${t('allEvents')}</button>
+                </span>
+              </div>
+              <div class="agenda-list">
+                ${todayCls.length === 0 ? `
+                  <div class="no-class-msg" style="color: ${c.t3};">${t('noClass')}</div>
+                ` : todayCls.map((cls, i) => {
+                  const co = gc(cls.id);
+                  return `
+                    <div class="agenda-item" style="border: 1px solid ${c.brdL};">
+                      <div class="agenda-date" style="background: ${state.dark ? '#1A1F2E' : '#FAFBFC'}; border-${rtl ? 'left' : 'right'}: 1px solid ${c.brdL};">
+                        <div class="agenda-date-day" style="color: ${c.t3};">${dayNames[new Date().getDay()]}</div>
+                        <div class="agenda-date-num" style="color: ${c.t1};">${new Date().getDate()}</div>
+                      </div>
+                      <div class="agenda-details">
+                        <div class="agenda-course">
+                          <span class="course-id" style="color: ${co?.color};">${cls.id}</span>
+                          <span class="course-name" style="color: ${c.t1};">${rtl ? co?.nameAr : co?.name}</span>
+                          ${i === 0 ? `<span class="next-badge" style="background: ${c.gBg}; color: ${c.gT};">${t('next')}</span>` : ''}
+                        </div>
+                        <div class="agenda-meta" style="color: ${c.t2};">
+                          <span class="meta-item">
+                            ${icons.Clock.replace('width="24"', 'width="10"').replace('height="24"', 'height="10"')}
+                            ${cls.s}–${cls.e}
+                          </span>
+                          <span class="meta-item">
+                            ${icons.MapPin.replace('width="24"', 'width="10"').replace('height="24"', 'height="10"')}
+                            ${cls.r}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Schedule -->
+            <div class="schedule-card card" style="background: ${c.card}; border: 1px solid ${c.brd};">
+              <div class="card-header">
+                <span class="card-title" style="color: ${c.t1};">${t('weeklySchedule')}</span>
+                <span class="card-actions">
+                  <button class="pill-btn" style="border: 1.5px solid ${c.red}; background: ${c.rBg}; color: ${c.rT};">${t('weekly')}</button>
+                  <button class="pill-btn" style="border: 1.5px solid ${c.brd}; color: ${c.t2};">${t('daily')}</button>
+                  <button class="pill-btn" style="border: 1.5px solid ${c.brd}; color: ${c.t2};">
+                    ${icons.Download.replace('width="24"', 'width="10"').replace('height="24"', 'height="10"')}
+                    ${t('export')}
+                  </button>
+                </span>
+              </div>
+              <div class="schedule-table-wrapper">
+                <table class="schedule-table">
+                  <thead>
+                    <tr>
+                      <th style="color: ${c.t3}; border-bottom: 1px solid ${c.brd};"></th>
+                      ${[t('mon'), t('tue'), t('wed'), t('thu'), t('fri')].map(d =>
+                        `<th style="color: ${c.t2}; border-bottom: 1px solid ${c.brd};">${d}</th>`
+                      ).join('')}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${["08:00","09:00","10:00","11:00","12:00","13:00","14:00","15:00"].map(hr => `
+                      <tr>
+                        <td style="color: ${c.t3}; border-bottom: 1px solid ${c.brdL};">${hr}</td>
+                        ${["mon","tue","wed","thu","fri"].map(day => {
+                          const cls = (SCHED[day] || []).find(s => s.s === hr);
+                          const co = cls ? gc(cls.id) : null;
+                          return `
+                            <td style="border-bottom: 1px solid ${c.brdL};">
+                              ${cls ? `
+                                <div class="schedule-class" style="background: ${co?.color}${state.dark ? '30' : '14'}; border-${rtl ? 'right' : 'left'}: 3px solid ${co?.color};">
+                                  <div class="schedule-class-id" style="color: ${c.t1};">${cls.id}</div>
+                                  <div class="schedule-class-time" style="color: ${c.t2};">${cls.s}–${cls.e}</div>
+                                  <div class="schedule-class-room" style="color: ${c.t3};">
+                                    ${icons.MapPin.replace('width="24"', 'width="8"').replace('height="24"', 'height="8"')}
+                                    ${cls.r}
+                                  </div>
+                                </div>
+                              ` : ''}
+                            </td>
+                          `;
+                        }).join('')}
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Courses -->
+            <div class="courses-card card" style="background: ${c.card}; border: 1px solid ${c.brd};">
+              <div class="card-header">
+                <span class="card-title" style="color: ${c.t1};">${t('myCourses')}</span>
+                <span style="font-size: 10px; color: ${c.t3};">14/18 ${t('cr')}</span>
+                <span class="card-actions">
+                  <button class="pill-btn" style="border: 1.5px solid ${c.red}; background: ${c.rBg}; color: ${c.rT};">${t('register')}</button>
+                </span>
+              </div>
+              <div class="courses-list">
+                ${COURSES.map(co => `
+                  <div class="course-item" style="border: 1px solid ${c.brdL};">
+                    <div class="course-color" style="background: ${co.color};"></div>
+                    <div class="course-info">
+                      <div class="course-info-id" style="color: ${c.t1};">${co.id}</div>
+                      <div class="course-info-name" style="color: ${c.t2};">${rtl ? co.nameAr : co.name}</div>
+                    </div>
+                    <div class="course-meta" style="color: ${c.t3};">
+                      <div>${co.sec} ${co.credits}${t('cr')}</div>
+                      <div style="color: ${c.t2};">${rtl ? co.drAr : co.dr}</div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Attendance -->
+            <div class="attendance-card card" style="background: ${c.card}; border: 1px solid ${c.brd};">
+              <div class="card-header">
+                <span class="card-title" style="color: ${c.t1};">${t('attendanceTitle')}</span>
+                <span class="card-actions">
+                  <button class="pill-btn" style="border: 1.5px solid ${c.brd}; color: ${c.t2};">${t('viewLogs')}</button>
+                  <button class="pill-btn" style="border: 1.5px solid ${c.brd}; color: ${c.t2};">${t('sendExcuse')}</button>
+                </span>
+              </div>
+              <div class="attendance-list">
+                ${ATT.map(a => {
+                  const co = gc(a.cid);
+                  const rate = Math.round((a.p / a.tot) * 100);
+                  const left = a.mx - a.a;
+                  const danger = left <= 1;
+                  const warn = left <= 2 && !danger;
+                  return `
+                    <div class="attendance-item">
+                      <div class="attendance-header">
+                        <div class="attendance-course">
+                          <div class="attendance-dot" style="background: ${co?.color};"></div>
+                          <span style="font-size: 11px; font-weight: 600; color: ${c.t1};">${a.cid}</span>
+                          <span class="attendance-stats" style="color: ${c.t2};">
+                            <span style="color: ${c.gT};">${a.p}${t('present')}</span>
+                            <span style="color: ${c.rT};">${a.a}${t('absent')}</span>
+                            ${a.ex > 0 ? `<span style="color: ${c.bT};">${a.ex}${t('excused')}</span>` : ''}
+                          </span>
+                        </div>
+                        <div class="attendance-meta">
+                          <span class="attendance-rate" style="color: ${rate >= 80 ? c.gT : rate >= 60 ? c.wT : c.rT};">${rate}%</span>
+                          ${danger ? `<span class="status-badge" style="background: ${c.rBg}; color: ${c.rT};">${t('dropRisk')}</span>` :
+                            warn ? `<span class="status-badge" style="background: ${c.wBg}; color: ${c.wT};">${left} ${t('absLeft')}</span>` :
+                            `<span class="status-badge" style="background: ${c.gBg}; color: ${c.gT};">${t('safe')}</span>`}
+                        </div>
+                      </div>
+                      <div class="progress-bar" style="background: ${state.dark ? '#1E2433' : '#EDEEF2'};">
+                        <div class="progress-fill" style="width: ${rate}%; background: ${rate >= 80 ? c.grn : rate >= 60 ? c.wrn : c.red};"></div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Notifications + Feedback CTA -->
+            <div style="display: flex; flex-direction: column; gap: 10px; overflow: hidden;">
+              <!-- Notifications -->
+              <div class="notifications-card card" style="background: ${c.card}; border: 1px solid ${c.brd};">
+                <div class="card-header">
+                  <span class="card-title" style="color: ${c.t1};">${t('notifTitle')}</span>
+                  ${unread > 0 ? `<span class="notif-badge" style="background: ${c.rBg}; color: ${c.rT};">${unread}</span>` : ''}
+                  <span class="card-actions">
+                    <button class="pill-btn" style="border: 1.5px solid ${c.brd}; color: ${c.t2};" onclick="markAllRead()">${t('markRead')}</button>
+                  </span>
+                </div>
+                <div class="notifications-list">
+                  ${state.notifs.map((n, i) => {
+                    const iconTypes = {
+                      schedule: {icon: 'CalendarDays', bg: c.bBg, cl: c.bT},
+                      announce: {icon: 'Bell', bg: c.wBg, cl: c.wT},
+                      absence: {icon: 'CheckCircle', bg: c.gBg, cl: c.gT}
+                    };
+                    const {icon, bg, cl} = iconTypes[n.type] || iconTypes.announce;
+                    const ts = n.time === 'now' ? t('justNow') :
+                               n.time.includes('h') ? t('hoursAgo').replace('{0}', n.time.replace('h', '')) :
+                               t('daysAgo').replace('{0}', n.time.replace('d', ''));
+                    return `
+                      <div class="notification-item" style="border-bottom: ${i < state.notifs.length - 1 ? `1px solid ${c.brdL}` : 'none'};"
+                        onclick="markNotifRead(${n.id})">
+                        <div class="notification-icon" style="background: ${bg};">
+                          ${icons[icon].replace('width="24"', 'width="13"').replace('height="24"', 'height="13"').replace('stroke="currentColor"', `stroke="${cl}"`)}
+                        </div>
+                        <div class="notification-content">
+                          <div class="notification-title" style="font-weight: ${n.read ? 400 : 600}; color: ${c.t1};">${rtl ? n.tAr : n.t}</div>
+                          <div class="notification-body" style="color: ${c.t2};">${rtl ? n.bAr : n.b}</div>
+                        </div>
+                        <div class="notification-time">
+                          <span class="notification-time-text" style="color: ${c.t3};">${ts}</span>
+                          ${!n.read ? `<div class="notification-unread-dot" style="background: ${c.red};"></div>` : ''}
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <!-- Feedback CTA -->
+              <div class="feedback-cta card" style="background: ${c.card}; border: 1px solid ${c.brd};" onclick="openFeedbackModal()">
+                <div class="feedback-icon" style="background: ${c.rBg};">
+                  ${icons.Star.replace('width="24"', 'width="18"').replace('height="24"', 'height="18"').replace('stroke="currentColor"', `stroke="${c.rT}"`)}
+                </div>
+                <div class="feedback-text">
+                  <div class="feedback-title" style="color: ${c.t1};">${t('feedbackTitle')}</div>
+                  <div class="feedback-subtitle" style="color: ${c.t2};">${t('feedbackCta')}</div>
+                </div>
+                <button class="pill-btn" style="border: 1.5px solid ${c.red}; background: ${c.rBg}; color: ${c.rT};">${t('openForm')}</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Event handlers
+    function toggleSidebar() {
+      state.sbOpen = !state.sbOpen;
+      render();
+    }
+
+    function toggleLang() {
+      state.lang = state.lang === 'en' ? 'ar' : 'en';
+      render();
+    }
+
+    function toggleDark() {
+      state.dark = !state.dark;
+      render();
+    }
+
+    function setActiveNav(nav) {
+      state.activeNav = nav;
+      if (nav === 'feedback') {
+        state.fbOpen = true;
+      }
+      render();
+    }
+
+    function markAllRead() {
+      state.notifs = state.notifs.map(n => ({...n, read: true}));
+      render();
+    }
+
+    function markNotifRead(id) {
+      state.notifs = state.notifs.map(n => n.id === id ? {...n, read: true} : n);
+      render();
+    }
+
+    function openFeedbackModal() {
+      state.fbOpen = true;
+      render();
+    }
+
+    function closeFeedbackModal() {
+      state.fbOpen = false;
+      render();
+    }
+
+    function updateFbCourse(value) {
+      state.fbCourse = value;
+      render();
+    }
+
+    function updateRating(field, value) {
+      state[field] = value;
+      render();
+    }
+
+    function updateFbTxt(value) {
+      state.fbTxt = value;
+      render();
+    }
+
+    function toggleAnon() {
+      state.fbAnon = !state.fbAnon;
+      render();
+    }
+
+    // Initial render
+    render();
+  </script>
+</body>
+</html>
