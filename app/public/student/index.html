@@ -560,6 +560,11 @@
       margin-top: 12px;
     }
 
+    .schedule-week-grid.daily,
+    .schedule-full-grid.daily {
+      grid-template-columns: minmax(180px, 1fr);
+    }
+
     .schedule-day-col {
       display: flex;
       flex-direction: column;
@@ -1275,6 +1280,64 @@
     ::-webkit-scrollbar-thumb:hover {
       background: rgba(0, 0, 0, 0.3);
     }
+
+    /* Page view layouts */
+    .page-view {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-height: 0;
+    }
+
+    .page-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .page-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .page-actions {
+      display: flex;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    [dir="rtl"] .page-actions {
+      margin-left: 0;
+      margin-right: auto;
+    }
+
+    .courses-page-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .schedule-full-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      min-height: 0;
+      overflow-y: auto;
+    }
+    @keyframes skeleton-pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.4; }
+    }
+    .skeleton-box {
+      border-radius: 6px;
+      animation: skeleton-pulse 1.6s ease-in-out infinite;
+    }
   </style>
 </head>
 <body>
@@ -1454,20 +1517,16 @@
 
     let ATT = [];
 
-    const NOTIFS = [
-      {id:1,type:"schedule",t:"Room change — CSC310",tAr:"تغيير قاعة — CSC310",b:"B204 → B210 on Wed",bAr:"B204 → B210 الأربعاء",time:"now",read:false},
-      {id:2,type:"announce",t:"Midterm schedule published",tAr:"جدول النصفي نُشر",b:"Check exam section",bAr:"راجع قسم الامتحانات",time:"2h",read:false},
-      {id:3,type:"absence",t:"Excuse approved — CSC320",tAr:"تمت الموافقة — CSC320",b:"March 10 approved",bAr:"10 آذار تمت الموافقة",time:"1d",read:true},
-      {id:4,type:"schedule",t:"Cancelled — MTH201 Thu",tAr:"إلغاء — MTH201 خميس",b:"Instructor absence",bAr:"غياب المدرّس",time:"2d",read:true},
-    ];
-
     // State
     let state = {
       lang: 'en',
       dark: false,
       sbOpen: false,
       activeNav: 'dashboard',
-      notifs: [...NOTIFS],
+      scheduleView: 'weekly',
+      notifs: [],
+      loading: true,
+      error: null,
       fbOpen: false,
       fbCourse: '',
       fbCR: 0,
@@ -1533,6 +1592,555 @@
       };
     }
 
+    // Shared render context populated at the start of each render() call
+    let ctx = {};
+
+    const STUDENT_VIEWS = {
+      courses:       renderCoursesView,
+      schedule:      renderScheduleView,
+      attendance:    renderAttendanceView,
+      notifications: renderNotificationsView,
+    };
+
+    function getScheduleDaysForView() {
+      if (state.scheduleView === 'daily') {
+        const dayKey = ['sun','mon','tue','wed','thu','fri','sat'][new Date().getDay()];
+        return ['mon','tue','wed','thu','fri'].includes(dayKey) ? [dayKey] : [];
+      }
+      return ['mon','tue','wed','thu','fri'];
+    }
+
+    function getScheduleButtonStyle(view) {
+      const c = ctx.c || getColors();
+      const active = state.scheduleView === view;
+      return active
+        ? `border: 2px solid ${c.red}; background: ${c.rBg}; color: ${c.rT};`
+        : `border: 2px solid ${c.brd}; color: ${c.t2};`;
+    }
+
+    function setScheduleView(view) {
+      state.scheduleView = view === 'daily' ? 'daily' : 'weekly';
+      render();
+    }
+
+    function exportScheduleText() {
+      const lines = ['LU Scheduler - Weekly Schedule', ''];
+      ['mon','tue','wed','thu','fri'].forEach(day => {
+        lines.push(t(day));
+        const classes = SCHED[day] || [];
+        if (classes.length === 0) {
+          lines.push(`- ${t('noClass')}`);
+        } else {
+          classes.forEach(cls => {
+            const course = gc(cls.id);
+            const courseName = course?.name || course?.nameAr || '';
+            lines.push(`- ${cls.s}-${cls.e} ${cls.id} ${courseName} (${cls.r})`);
+          });
+        }
+        lines.push('');
+      });
+
+      const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'student-schedule.txt';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function renderSkeletonBox(w, h) {
+      const { c } = ctx;
+      return `<div class="skeleton-box" style="width:${w};height:${h}px;background:${c.brd};"></div>`;
+    }
+
+    function renderSkeleton() {
+      const { c } = ctx;
+      const box = (w, h) => renderSkeletonBox(w, h);
+      return `
+        <div class="page-view" style="gap:20px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            ${box('140px', 14)} ${box('70px', 14)}
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;">
+            ${[1,2,3,4].map(() => `
+              <div class="card" style="background:${c.card};border:1px solid ${c.brd};padding:20px;display:flex;flex-direction:column;gap:12px;">
+                ${box('100%', 12)} ${box('72%', 12)} ${box('48%', 12)}
+              </div>
+            `).join('')}
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;">
+            ${[1,2].map(() => `
+              <div class="card" style="background:${c.card};border:1px solid ${c.brd};padding:20px;display:flex;flex-direction:column;gap:12px;">
+                ${box('100%', 12)} ${box('60%', 12)} ${box('80%', 60)}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderErrorState() {
+      const { c } = ctx;
+      return `
+        <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:40px;">
+          <div class="card" style="background:${c.card};border:1px solid ${c.brd};padding:40px 32px;max-width:380px;width:100%;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;">
+            <div style="width:52px;height:52px;border-radius:50%;background:${c.rBg};display:flex;align-items:center;justify-content:center;">
+              ${icons.AlertCircle.replace('width="24"','width="26"').replace('height="24"','height="26"').replace('stroke="currentColor"',`stroke="${c.red}"`)}
+            </div>
+            <div style="font-size:14px;font-weight:700;color:${c.t1};">Unable to load your data</div>
+            <div style="font-size:12px;color:${c.t3};line-height:1.6;">${esc(state.error || 'Something went wrong. Please check your connection and try again.')}</div>
+            <button class="pill-btn" style="background:${c.red};color:#fff;border:none;padding:8px 24px;margin-top:4px;" onclick="retryLoad()">Try again</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMainContent() {
+      if (state.loading) return renderSkeleton();
+      if (state.error)   return renderErrorState();
+      const viewFn = STUDENT_VIEWS[state.activeNav];
+      return viewFn ? viewFn() : renderDashboardView();
+    }
+
+    function renderCoursesView() {
+      const { c, rtl } = ctx;
+      return `
+        <div class="page-view">
+          <div class="page-header">
+            <span class="page-title" style="color: ${c.t1};">${t('myCourses')}</span>
+            ${COURSES.length > 0 ? `<span style="font-size: 11px; color: ${c.t3}; font-weight: 600;">${COURSES.reduce((sum, co) => sum + co.credits, 0)}/36 ${t('cr')}</span>` : ''}
+            <div class="page-actions">
+              <button class="pill-btn" style="border: 2px solid ${c.red}; background: ${c.rBg}; color: ${c.rT};" onclick="openRegistration()">${t('register')}</button>
+            </div>
+          </div>
+          ${COURSES.length === 0 ? `
+            <div style="flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;">
+              ${icons.BookOpen.replace('width="24"','width="48"').replace('height="24"','height="48"').replace('stroke="currentColor"',`stroke="${c.t3}"`)}
+              <div style="font-size:14px;font-weight:600;color:${c.t2};">${t('emptyState')}</div>
+              <div style="font-size:12px;color:${c.t3};">${t('clickRegister')}</div>
+            </div>
+          ` : `
+            <div class="courses-page-grid">
+              ${COURSES.map(co => `
+                <div class="card" style="background:${c.card};border:1px solid ${c.brd};padding:20px;display:flex;flex-direction:column;gap:14px;">
+                  <div style="display:flex;align-items:center;gap:12px;">
+                    <div style="width:5px;height:48px;border-radius:3px;background:${co.color};flex-shrink:0;"></div>
+                    <div style="flex:1;min-width:0;">
+                      <div style="font-size:15px;font-weight:700;color:${co.color};">${esc(co.id)}</div>
+                      <div style="font-size:12px;color:${c.t1};margin-top:2px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${rtl ? esc(co.nameAr) : esc(co.name)}</div>
+                    </div>
+                  </div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11px;">
+                    <div style="color:${c.t3};">${t('sec')}: <span style="color:${c.t1};font-weight:600;">${esc(co.sec)}</span></div>
+                    <div style="color:${c.t3};">${t('cr')}: <span style="color:${c.t1};font-weight:600;">${co.credits}</span></div>
+                    <div style="color:${c.t2};grid-column:1/-1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${rtl ? esc(co.drAr) : esc(co.dr)}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderScheduleView() {
+      const { c, rtl } = ctx;
+      const scheduleDays = getScheduleDaysForView();
+      return `
+        <div class="page-view" style="display:flex;flex-direction:column;">
+          <div class="page-header">
+            <span class="page-title" style="color:${c.t1};">${t('weeklySchedule')}</span>
+            <div class="page-actions">
+              <button class="pill-btn" style="${getScheduleButtonStyle('weekly')}" onclick="setScheduleView('weekly')">${t('weekly')}</button>
+              <button class="pill-btn" style="${getScheduleButtonStyle('daily')}" onclick="setScheduleView('daily')">${t('daily')}</button>
+              <button class="pill-btn" style="border:2px solid ${c.brd};color:${c.t2};" onclick="exportScheduleText()">
+                ${icons.Download.replace('width="24"','width="12"').replace('height="24"','height="12"')}
+                ${t('export')}
+              </button>
+            </div>
+          </div>
+          <div class="schedule-full-grid ${state.scheduleView === 'daily' ? 'daily' : ''}">
+            ${scheduleDays.length === 0 ? `<div style="font-size:12px;color:${c.t3};text-align:center;padding:20px 0;">${t('noClass')}</div>` : scheduleDays.map(day => {
+              const dayClasses = SCHED[day] || [];
+              return `
+                <div class="schedule-day-col">
+                  <div class="schedule-day-header" style="background:${c.bg};color:${c.t1};border:1px solid ${c.brdL};">${t(day)}</div>
+                  ${dayClasses.length === 0 ? `<div style="font-size:11px;color:${c.t3};text-align:center;padding:12px 0;">${t('noClass')}</div>` : ''}
+                  ${dayClasses.map(cls => {
+                    const course = gc(cls.id);
+                    return `
+                      <div class="schedule-slot" style="background:${course?.color}15;border-color:${course?.color};color:${c.t1};">
+                        <div class="schedule-slot-time" style="color:${course?.color};">${esc(cls.s)}</div>
+                        <div class="schedule-slot-course">${esc(cls.id)}</div>
+                        <div class="schedule-slot-room">${esc(cls.r)}</div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAttendanceView() {
+      const { c, rtl } = ctx;
+      return `
+        <div class="page-view">
+          <div class="page-header">
+            <span class="page-title" style="color:${c.t1};">${t('attendanceTitle')}</span>
+            <div class="page-actions">
+              <button class="pill-btn" style="border:2px solid ${c.brd};color:${c.t2};">${t('viewLogs')}</button>
+              <button class="pill-btn" style="border:2px solid ${c.brd};color:${c.t2};">${t('sendExcuse')}</button>
+            </div>
+          </div>
+          ${ATT.length === 0 ? `
+            <div style="flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;">
+              ${icons.ClipboardCheck.replace('width="24"','width="48"').replace('height="24"','height="48"').replace('stroke="currentColor"',`stroke="${c.t3}"`)}
+              <div style="font-size:14px;font-weight:600;color:${c.t2};">No attendance data yet</div>
+              <div style="font-size:12px;color:${c.t3};">Register for courses to see attendance</div>
+            </div>
+          ` : `
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              ${ATT.map(a => {
+                const co = gc(a.cid);
+                const rate = a.tot > 0 ? Math.round((a.p / a.tot) * 100) : 0;
+                const left = a.mx - a.a;
+                const danger = left <= 1;
+                const warn = left <= 2 && !danger;
+                return `
+                  <div class="card" style="background:${c.card};border:1px solid ${c.brd};padding:20px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+                      <div style="display:flex;align-items:center;gap:10px;">
+                        <div style="width:12px;height:12px;border-radius:50%;background:${co?.color};flex-shrink:0;"></div>
+                        <span style="font-size:14px;font-weight:700;color:${c.t1};">${esc(a.cid)}</span>
+                        <span style="font-size:12px;color:${c.t2};">${rtl ? esc(co?.nameAr) : esc(co?.name)}</span>
+                        <span style="font-size:11px;color:${c.t2};">
+                          <span style="color:${c.gT};">${a.p}${t('present')}</span>
+                          &nbsp;<span style="color:${c.rT};">${a.a}${t('absent')}</span>
+                          ${a.ex > 0 ? `&nbsp;<span style="color:${c.bT};">${a.ex}${t('excused')}</span>` : ''}
+                        </span>
+                      </div>
+                      <div style="display:flex;align-items:center;gap:8px;">
+                        <span style="font-size:18px;font-weight:700;color:${rate >= 80 ? c.gT : rate >= 60 ? c.wT : c.rT};">${rate}%</span>
+                        ${danger ? `<span class="status-badge" style="background:${c.rBg};color:${c.rT};">${t('dropRisk')}</span>` :
+                          warn   ? `<span class="status-badge" style="background:${c.wBg};color:${c.wT};">${left} ${t('absLeft')}</span>` :
+                                   `<span class="status-badge" style="background:${c.gBg};color:${c.gT};">${t('safe')}</span>`}
+                      </div>
+                    </div>
+                    <div class="progress-bar" style="background:${state.dark ? '#1E2433' : '#EDEEF2'};height:8px;">
+                      <div class="progress-fill" style="width:${rate}%;background:${rate >= 80 ? c.grn : rate >= 60 ? c.wrn : c.red};"></div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderDashboardView() {
+      const { c, rtl, unread, todayCls, dayNames } = ctx;
+      const scheduleDays = getScheduleDaysForView();
+      return `
+        <div class="dashboard-grid">
+          <!-- Stats Row -->
+          <div class="stats-row">
+            <div class="welcome-text" style="color: ${c.t2};">
+              <span class="welcome-label" style="color: ${c.t3};">${t('welcome')}</span>
+              <span class="welcome-name" style="color: ${c.t1};">${t('studentName')}</span>
+            </div>
+            ${[
+              {v:"14/18", l:t('credits'), icon:"BookOpen"},
+              {v:"5", l:t('activeCourses'), icon:"FileText"},
+              {v:"67%", l:t('progress'), icon:"Clock"}
+            ].map(s => `
+              <div class="stat-card card" style="background: ${c.card}; border: 1px solid ${c.brd};">
+                <div class="stat-icon" style="background: ${c.rBg};">
+                  ${icons[s.icon].replace('width="24"', 'width="20"').replace('height="24"', 'height="20"').replace('stroke="currentColor"', `stroke="${c.rT}"`)}
+                </div>
+                <div class="stat-info">
+                  <div class="stat-label" style="color: ${c.t3};">${s.l}</div>
+                  <div class="stat-value" style="color: ${c.t1};">${s.v}</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Agenda -->
+          <div class="agenda-card card" style="background: ${c.card}; border: 1px solid ${c.brd};">
+            <div class="card-header">
+              <span class="card-title" style="color: ${c.t1};">${t('agenda')}</span>
+              <span class="card-actions">
+                <button class="pill-btn" style="border: 2px solid ${c.brd}; color: ${c.t2};">${t('allEvents')}</button>
+              </span>
+            </div>
+            <div class="agenda-list">
+              ${todayCls.length === 0 ? `
+                <div class="no-class-msg" style="color: ${c.t3};">${t('noClass')}</div>
+              ` : todayCls.map((cls, i) => {
+                const co = gc(cls.id);
+                return `
+                  <div class="agenda-item" style="border: 1px solid ${c.brdL};">
+                    <div class="agenda-date" style="background: ${state.dark ? '#1A1F2E' : '#FAFBFC'}; border-${rtl ? 'left' : 'right'}: 1px solid ${c.brdL};">
+                      <div class="agenda-date-day" style="color: ${c.t3};">${dayNames[new Date().getDay()]}</div>
+                      <div class="agenda-date-num" style="color: ${c.t1};">${new Date().getDate()}</div>
+                    </div>
+                    <div class="agenda-details">
+                      <div class="agenda-course">
+                        <span class="course-id" style="color: ${co?.color};">${esc(cls.id)}</span>
+                        <span class="course-name" style="color: ${c.t1};">${rtl ? esc(co?.nameAr) : esc(co?.name)}</span>
+                        ${i === 0 ? `<span class="next-badge" style="background: ${c.gBg}; color: ${c.gT};">${t('next')}</span>` : ''}
+                      </div>
+                      <div class="agenda-meta" style="color: ${c.t2};">
+                        <span class="meta-item">
+                          ${icons.Clock.replace('width="24"', 'width="12"').replace('height="24"', 'height="12"')}
+                          ${esc(cls.s)}–${esc(cls.e)}
+                        </span>
+                        <span class="meta-item">
+                          ${icons.MapPin.replace('width="24"', 'width="12"').replace('height="24"', 'height="12"')}
+                          ${esc(cls.r)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Schedule -->
+          <div class="schedule-card card" style="background: ${c.card}; border: 1px solid ${c.brd};">
+            <div class="card-header">
+              <span class="card-title" style="color: ${c.t1};">${t('weeklySchedule')}</span>
+              <span class="card-actions">
+                <button class="pill-btn" style="${getScheduleButtonStyle('weekly')}" onclick="setScheduleView('weekly')">${t('weekly')}</button>
+                <button class="pill-btn" style="${getScheduleButtonStyle('daily')}" onclick="setScheduleView('daily')">${t('daily')}</button>
+                <button class="pill-btn" style="border: 2px solid ${c.brd}; color: ${c.t2};" onclick="exportScheduleText()">
+                  ${icons.Download.replace('width="24"', 'width="12"').replace('height="24"', 'height="12"')}
+                  ${t('export')}
+                </button>
+              </span>
+            </div>
+            <div class="schedule-week-grid ${state.scheduleView === 'daily' ? 'daily' : ''}">
+              ${scheduleDays.length === 0 ? `<div style="font-size:11px;color:${c.t3};text-align:center;padding:12px 0;">${t('noClass')}</div>` : scheduleDays.map(day => {
+                const dayClasses = SCHED[day] || [];
+                return `
+                  <div class="schedule-day-col">
+                    <div class="schedule-day-header" style="background: ${c.bg}; color: ${c.t1}; border: 1px solid ${c.brdL};">
+                      ${t(day)}
+                    </div>
+                    ${dayClasses.map(cls => {
+                      const course = gc(cls.id);
+                      return `
+                        <div class="schedule-slot" style="background: ${course?.color}15; border-color: ${course?.color}; color: ${c.t1};">
+                          <div class="schedule-slot-time" style="color: ${course?.color};">${esc(cls.s)}</div>
+                          <div class="schedule-slot-course">${esc(cls.id)}</div>
+                          <div class="schedule-slot-room">${esc(cls.r)}</div>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Courses -->
+          <div class="courses-card card" style="background: ${c.card}; border: 1px solid ${c.brd};">
+            <div class="card-header">
+              <span class="card-title" style="color: ${c.t1};">${t('myCourses')}</span>
+              ${COURSES.length > 0 ? `<span style="font-size: 11px; color: ${c.t3}; font-weight: 600;">${COURSES.reduce((sum, co) => sum + co.credits, 0)}/36 ${t('cr')}</span>` : ''}
+              <span class="card-actions">
+                <button class="pill-btn" style="border: 2px solid ${c.red}; background: ${c.rBg}; color: ${c.rT};" onclick="openRegistration()">${t('register')}</button>
+              </span>
+            </div>
+            <div class="courses-list">
+              ${COURSES.length === 0 ? `
+                <div style="text-align: center; padding: 60px 20px; color: ${c.t3};">
+                  ${icons.BookOpen.replace('width="24"', 'width="48"').replace('height="24"', 'height="48"').replace('stroke="currentColor"', `stroke="${c.t3}"`)}
+                  <div style="font-size: 14px; font-weight: 600; margin-top: 16px; color: ${c.t2};">${t('emptyState')}</div>
+                  <div style="font-size: 12px; margin-top: 4px;">${t('clickRegister')}</div>
+                </div>
+              ` : COURSES.map(co => `
+                <div class="course-item" style="border: 1px solid ${c.brdL};">
+                  <div class="course-color" style="background: ${co.color};"></div>
+                  <div class="course-info">
+                    <div class="course-info-id" style="color: ${c.t1};">${esc(co.id)}</div>
+                    <div class="course-info-name" style="color: ${c.t2};">${rtl ? esc(co.nameAr) : esc(co.name)}</div>
+                  </div>
+                  <div class="course-meta" style="color: ${c.t3};">
+                    <div>${esc(co.sec)} ${co.credits}${t('cr')}</div>
+                    <div style="color: ${c.t2};">${rtl ? esc(co.drAr) : esc(co.dr)}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Attendance -->
+          <div class="attendance-card card" style="background: ${c.card}; border: 1px solid ${c.brd};">
+            <div class="card-header">
+              <span class="card-title" style="color: ${c.t1};">${t('attendanceTitle')}</span>
+              <span class="card-actions">
+                <button class="pill-btn" style="border: 2px solid ${c.brd}; color: ${c.t2};">${t('viewLogs')}</button>
+                <button class="pill-btn" style="border: 2px solid ${c.brd}; color: ${c.t2};">${t('sendExcuse')}</button>
+              </span>
+            </div>
+            <div class="attendance-list">
+              ${ATT.map(a => {
+                const co = gc(a.cid);
+                const rate = a.tot > 0 ? Math.round((a.p / a.tot) * 100) : 0;
+                const left = a.mx - a.a;
+                const danger = left <= 1;
+                const warn = left <= 2 && !danger;
+                return `
+                  <div class="attendance-item">
+                    <div class="attendance-header">
+                      <div class="attendance-course">
+                        <div class="attendance-dot" style="background: ${co?.color};"></div>
+                        <span style="font-size: 12px; font-weight: 700; color: ${c.t1};">${esc(a.cid)}</span>
+                        <span class="attendance-stats" style="color: ${c.t2};">
+                          <span style="color: ${c.gT};">${a.p}${t('present')}</span>
+                          <span style="color: ${c.rT};">${a.a}${t('absent')}</span>
+                          ${a.ex > 0 ? `<span style="color: ${c.bT};">${a.ex}${t('excused')}</span>` : ''}
+                        </span>
+                      </div>
+                      <div class="attendance-meta">
+                        <span class="attendance-rate" style="color: ${rate >= 80 ? c.gT : rate >= 60 ? c.wT : c.rT};">${rate}%</span>
+                        ${danger ? `<span class="status-badge" style="background: ${c.rBg}; color: ${c.rT};">${t('dropRisk')}</span>` :
+                          warn ? `<span class="status-badge" style="background: ${c.wBg}; color: ${c.wT};">${left} ${t('absLeft')}</span>` :
+                          `<span class="status-badge" style="background: ${c.gBg}; color: ${c.gT};">${t('safe')}</span>`}
+                      </div>
+                    </div>
+                    <div class="progress-bar" style="background: ${state.dark ? '#1E2433' : '#EDEEF2'};">
+                      <div class="progress-fill" style="width: ${rate}%; background: ${rate >= 80 ? c.grn : rate >= 60 ? c.wrn : c.red};"></div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Notifications + Feedback CTA -->
+          <div style="display: flex; flex-direction: column; gap: 16px; overflow: hidden;">
+            <!-- Notifications -->
+            <div class="notifications-card card" style="background: ${c.card}; border: 1px solid ${c.brd};">
+              <div class="card-header">
+                <span class="card-title" style="color: ${c.t1};">${t('notifTitle')}</span>
+                ${unread > 0 ? `<span class="notif-badge" style="background: ${c.rBg}; color: ${c.rT};">${unread}</span>` : ''}
+                <span class="card-actions">
+                  <button class="pill-btn" style="border: 2px solid ${c.brd}; color: ${c.t2};" onclick="markAllRead()">${t('markRead')}</button>
+                </span>
+              </div>
+              <div class="notifications-list">
+                ${state.notifs.map((n, i) => {
+                  const iconTypes = {
+                    schedule: {icon: 'CalendarDays', bg: c.bBg, cl: c.bT},
+                    announce: {icon: 'Bell', bg: c.wBg, cl: c.wT},
+                    absence: {icon: 'CheckCircle', bg: c.gBg, cl: c.gT}
+                  };
+                  const {icon, bg, cl} = iconTypes[n.type] || iconTypes.announce;
+                  const ts = n.time === 'now' ? t('justNow') :
+                             n.time.includes('h') ? t('hoursAgo').replace('{0}', n.time.replace('h', '')) :
+                             t('daysAgo').replace('{0}', n.time.replace('d', ''));
+                  return `
+                    <div class="notification-item" style="border-bottom: ${i < state.notifs.length - 1 ? `1px solid ${c.brdL}` : 'none'};"
+                      onclick="markNotifRead(${n.id})">
+                      <div class="notification-icon" style="background: ${bg};">
+                        ${icons[icon].replace('width="24"', 'width="16"').replace('height="24"', 'height="16"').replace('stroke="currentColor"', `stroke="${cl}"`)}
+                      </div>
+                      <div class="notification-content">
+                        <div class="notification-title" style="font-weight: ${n.read ? 500 : 700}; color: ${c.t1};">${rtl ? esc(n.tAr) : esc(n.t)}</div>
+                        <div class="notification-body" style="color: ${c.t2};">${rtl ? esc(n.bAr) : esc(n.b)}</div>
+                      </div>
+                      <div class="notification-time">
+                        <span class="notification-time-text" style="color: ${c.t3};">${ts}</span>
+                        ${!n.read ? `<div class="notification-unread-dot" style="background: ${c.red};"></div>` : ''}
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Feedback CTA -->
+            <div class="feedback-cta card" style="background: ${c.card}; border: 1px solid ${c.brd};" onclick="openFeedbackModal()">
+              <div class="feedback-icon" style="background: ${c.rBg};">
+                ${icons.Star.replace('width="24"', 'width="22"').replace('height="24"', 'height="22"').replace('stroke="currentColor"', `stroke="${c.rT}"`)}
+              </div>
+              <div class="feedback-text">
+                <div class="feedback-title" style="color: ${c.t1};">${t('feedbackTitle')}</div>
+                <div class="feedback-subtitle" style="color: ${c.t2};">${t('feedbackCta')}</div>
+              </div>
+              <button class="pill-btn" style="border: 2px solid ${c.red}; background: ${c.rBg}; color: ${c.rT};">${t('openForm')}</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderNotificationsView() {
+      const { c, rtl, unread } = ctx;
+      return `
+        <div class="page-view">
+          <div class="page-header">
+            <span class="page-title" style="color:${c.t1};">${t('notifTitle')}</span>
+            ${unread > 0 ? `<span class="notif-badge" style="background:${c.rBg};color:${c.rT};">${unread}</span>` : ''}
+            <div class="page-actions">
+              <button class="pill-btn" style="border:2px solid ${c.brd};color:${c.t2};" onclick="markAllRead()">${t('markRead')}</button>
+            </div>
+          </div>
+          <div class="card" style="background:${c.card};border:1px solid ${c.brd};padding:0 20px;">
+            ${state.notifs.length === 0 ? `<div style="text-align:center;padding:40px 0;color:${c.t3};font-size:13px;">No notifications</div>` : ''}
+            ${state.notifs.map((n, i) => {
+              const iconTypes = {
+                schedule: {icon:'CalendarDays', bg:c.bBg, cl:c.bT},
+                announce: {icon:'Bell',         bg:c.wBg, cl:c.wT},
+                absence:  {icon:'CheckCircle',  bg:c.gBg, cl:c.gT}
+              };
+              const {icon, bg, cl} = iconTypes[n.type] || iconTypes.announce;
+              const ts = n.time === 'now' ? t('justNow') :
+                         n.time.includes('h') ? t('hoursAgo').replace('{0}', n.time.replace('h','')) :
+                         t('daysAgo').replace('{0}', n.time.replace('d',''));
+              return `
+                <div class="notification-item"
+                  style="border-bottom:${i < state.notifs.length-1 ? `1px solid ${c.brdL}` : 'none'};padding:16px 0;"
+                  onclick="markNotifRead(${n.id})">
+                  <div class="notification-icon" style="background:${bg};width:40px;height:40px;">
+                    ${icons[icon].replace('width="24"','width="18"').replace('height="24"','height="18"').replace('stroke="currentColor"',`stroke="${cl}"`)}
+                  </div>
+                  <div class="notification-content">
+                    <div class="notification-title" style="font-weight:${n.read ? 500 : 700};color:${c.t1};font-size:13px;">${rtl ? esc(n.tAr) : esc(n.t)}</div>
+                    <div class="notification-body" style="color:${c.t2};font-size:11px;margin-top:3px;">${rtl ? esc(n.bAr) : esc(n.b)}</div>
+                  </div>
+                  <div class="notification-time">
+                    <span class="notification-time-text" style="color:${c.t3};">${ts}</span>
+                    ${!n.read ? `<div class="notification-unread-dot" style="background:${c.red};"></div>` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          <div class="feedback-cta card" style="background:${c.card};border:1px solid ${c.brd};" onclick="openFeedbackModal()">
+            <div class="feedback-icon" style="background:${c.rBg};">
+              ${icons.Star.replace('width="24"','width="22"').replace('height="24"','height="22"').replace('stroke="currentColor"',`stroke="${c.rT}"`)}
+            </div>
+            <div class="feedback-text">
+              <div class="feedback-title" style="color:${c.t1};">${t('feedbackTitle')}</div>
+              <div class="feedback-subtitle" style="color:${c.t2};">${t('feedbackCta')}</div>
+            </div>
+            <button class="pill-btn" style="border:2px solid ${c.red};background:${c.rBg};color:${c.rT};">${t('openForm')}</button>
+          </div>
+        </div>
+      `;
+    }
+
     function render() {
       const c = getColors();
       const rtl = state.lang === 'ar';
@@ -1540,6 +2148,7 @@
       const dayKey = ["sun","mon","tue","wed","thu","fri","sat"][new Date().getDay()];
       const todayCls = SCHED[dayKey] || [];
       const dayNames = rtl ? ["أحد","إثنين","ثلاثاء","أربعاء","خميس","جمعة","سبت"] : ["SUN","MON","TUE","WED","THU","FRI","SAT"];
+      ctx = { c, rtl, unread, todayCls, dayNames };
 
       const app = document.getElementById('app');
       app.setAttribute('dir', rtl ? 'rtl' : 'ltr');
@@ -1580,7 +2189,7 @@
               <div style="margin-bottom: 20px;">
                 <div style="display: flex; justify-content: space-between; font-size: 12px; color: ${c.t2}; margin-bottom: 8px;">
                   <span>${t('yourFeedback')}</span>
-                  <span style="color: ${state.fbTxt.length >= 20 ? c.gT : c.t3};">${t('charMin').replace('{0}', state.fbTxt.length)}</span>
+                  <span id="feedbackCharCounter" style="color: ${state.fbTxt.length >= 20 ? c.gT : c.t3};">${t('charMin').replace('{0}', state.fbTxt.length)}</span>
                 </div>
                 <textarea class="feedback-textarea" rows="4"
                   style="border-color: ${c.brd}; background: ${state.dark ? '#1A1F2E' : '#F8F9FB'}; color: ${c.t1};"
@@ -1595,7 +2204,7 @@
                   ${state.fbAnon ? icons.EyeOff.replace('width="24"', 'width="14"').replace('height="24"', 'height="14"') : icons.Eye.replace('width="24"', 'width="14"').replace('height="24"', 'height="14"')}
                   ${t('anon')}
                 </label>
-                <button class="submit-btn" style="background: ${c.red};" onclick="submitFeedback()" ${state.fbTxt.length < 20 || state.fbCR === 0 || state.fbSubmitting ? 'disabled' : ''}>
+                <button id="feedbackSubmitButton" class="submit-btn" style="background: ${c.red};" onclick="submitFeedback()" ${state.fbTxt.length < 20 || state.fbCR === 0 || state.fbSubmitting ? 'disabled' : ''}>
                   ${icons.Send.replace('width="24"', 'width="14"').replace('height="24"', 'height="14"')}
                   ${t('submit')}
                 </button>
@@ -1815,241 +2424,7 @@
             </div>
           </div>
 
-          <!-- Dashboard Grid -->
-          <div class="dashboard-grid">
-            <!-- Stats Row -->
-            <div class="stats-row">
-              <div class="welcome-text" style="color: ${c.t2};">
-                <span class="welcome-label" style="color: ${c.t3};">${t('welcome')}</span>
-                <span class="welcome-name" style="color: ${c.t1};">${t('studentName')}</span>
-              </div>
-              ${[
-                {v:"14/18", l:t('credits'), icon:"BookOpen"},
-                {v:"5", l:t('activeCourses'), icon:"FileText"},
-                {v:"67%", l:t('progress'), icon:"Clock"}
-              ].map(s => `
-                <div class="stat-card card" style="background: ${c.card}; border: 1px solid ${c.brd};">
-                  <div class="stat-icon" style="background: ${c.rBg};">
-                    ${icons[s.icon].replace('width="24"', 'width="20"').replace('height="24"', 'height="20"').replace('stroke="currentColor"', `stroke="${c.rT}"`)}
-                  </div>
-                  <div class="stat-info">
-                    <div class="stat-label" style="color: ${c.t3};">${s.l}</div>
-                    <div class="stat-value" style="color: ${c.t1};">${s.v}</div>
-                  </div>
-                </div>
-              `).join('')}
-            </div>
-
-            <!-- Agenda -->
-            <div class="agenda-card card" style="background: ${c.card}; border: 1px solid ${c.brd};">
-              <div class="card-header">
-                <span class="card-title" style="color: ${c.t1};">${t('agenda')}</span>
-                <span class="card-actions">
-                  <button class="pill-btn" style="border: 2px solid ${c.brd}; color: ${c.t2};">${t('allEvents')}</button>
-                </span>
-              </div>
-              <div class="agenda-list">
-                ${todayCls.length === 0 ? `
-                  <div class="no-class-msg" style="color: ${c.t3};">${t('noClass')}</div>
-                ` : todayCls.map((cls, i) => {
-                  const co = gc(cls.id);
-                  return `
-                    <div class="agenda-item" style="border: 1px solid ${c.brdL};">
-                      <div class="agenda-date" style="background: ${state.dark ? '#1A1F2E' : '#FAFBFC'}; border-${rtl ? 'left' : 'right'}: 1px solid ${c.brdL};">
-                        <div class="agenda-date-day" style="color: ${c.t3};">${dayNames[new Date().getDay()]}</div>
-                        <div class="agenda-date-num" style="color: ${c.t1};">${new Date().getDate()}</div>
-                      </div>
-                      <div class="agenda-details">
-                        <div class="agenda-course">
-                          <span class="course-id" style="color: ${co?.color};">${esc(cls.id)}</span>
-                          <span class="course-name" style="color: ${c.t1};">${rtl ? esc(co?.nameAr) : esc(co?.name)}</span>
-                          ${i === 0 ? `<span class="next-badge" style="background: ${c.gBg}; color: ${c.gT};">${t('next')}</span>` : ''}
-                        </div>
-                        <div class="agenda-meta" style="color: ${c.t2};">
-                          <span class="meta-item">
-                            ${icons.Clock.replace('width="24"', 'width="12"').replace('height="24"', 'height="12"')}
-                            ${esc(cls.s)}–${esc(cls.e)}
-                          </span>
-                          <span class="meta-item">
-                            ${icons.MapPin.replace('width="24"', 'width="12"').replace('height="24"', 'height="12"')}
-                            ${esc(cls.r)}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-            </div>
-
-            <!-- Schedule -->
-            <div class="schedule-card card" style="background: ${c.card}; border: 1px solid ${c.brd};">
-              <div class="card-header">
-                <span class="card-title" style="color: ${c.t1};">${t('weeklySchedule')}</span>
-                <span class="card-actions">
-                  <button class="pill-btn" style="border: 2px solid ${c.red}; background: ${c.rBg}; color: ${c.rT};">${t('weekly')}</button>
-                  <button class="pill-btn" style="border: 2px solid ${c.brd}; color: ${c.t2};">${t('daily')}</button>
-                  <button class="pill-btn" style="border: 2px solid ${c.brd}; color: ${c.t2};">
-                    ${icons.Download.replace('width="24"', 'width="12"').replace('height="24"', 'height="12"')}
-                    ${t('export')}
-                  </button>
-                </span>
-              </div>
-              <div class="schedule-week-grid">
-                ${['mon', 'tue', 'wed', 'thu', 'fri'].map(day => {
-                  const dayClasses = SCHED[day] || [];
-                  return `
-                    <div class="schedule-day-col">
-                      <div class="schedule-day-header" style="background: ${c.bg}; color: ${c.t1}; border: 1px solid ${c.brdL};">
-                        ${t(day)}
-                      </div>
-                      ${dayClasses.map(cls => {
-                        const course = gc(cls.id);
-                        return `
-                          <div class="schedule-slot" style="background: ${course?.color}15; border-color: ${course?.color}; color: ${c.t1};">
-                            <div class="schedule-slot-time" style="color: ${course?.color};">${esc(cls.s)}</div>
-                            <div class="schedule-slot-course">${esc(cls.id)}</div>
-                            <div class="schedule-slot-room">${esc(cls.r)}</div>
-                          </div>
-                        `;
-                      }).join('')}
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-            </div>
-
-            <!-- Courses -->
-            <div class="courses-card card" style="background: ${c.card}; border: 1px solid ${c.brd};">
-              <div class="card-header">
-                <span class="card-title" style="color: ${c.t1};">${t('myCourses')}</span>
-                ${COURSES.length > 0 ? `<span style="font-size: 11px; color: ${c.t3}; font-weight: 600;">${COURSES.reduce((sum, co) => sum + co.credits, 0)}/36 ${t('cr')}</span>` : ''}
-                <span class="card-actions">
-                  <button class="pill-btn" style="border: 2px solid ${c.red}; background: ${c.rBg}; color: ${c.rT};" onclick="openRegistration()">${t('register')}</button>
-                </span>
-              </div>
-              <div class="courses-list">
-                ${COURSES.length === 0 ? `
-                  <div style="text-align: center; padding: 60px 20px; color: ${c.t3};">
-                    ${icons.BookOpen.replace('width="24"', 'width="48"').replace('height="24"', 'height="48"').replace('stroke="currentColor"', `stroke="${c.t3}"`)}
-                    <div style="font-size: 14px; font-weight: 600; margin-top: 16px; color: ${c.t2};">${t('emptyState')}</div>
-                    <div style="font-size: 12px; margin-top: 4px;">${t('clickRegister')}</div>
-                  </div>
-                ` : COURSES.map(co => `
-                  <div class="course-item" style="border: 1px solid ${c.brdL};">
-                    <div class="course-color" style="background: ${co.color};"></div>
-                    <div class="course-info">
-                      <div class="course-info-id" style="color: ${c.t1};">${esc(co.id)}</div>
-                      <div class="course-info-name" style="color: ${c.t2};">${rtl ? esc(co.nameAr) : esc(co.name)}</div>
-                    </div>
-                    <div class="course-meta" style="color: ${c.t3};">
-                      <div>${esc(co.sec)} ${co.credits}${t('cr')}</div>
-                      <div style="color: ${c.t2};">${rtl ? esc(co.drAr) : esc(co.dr)}</div>
-                    </div>
-                  </div>
-                `).join('')}
-              </div>
-            </div>
-
-            <!-- Attendance -->
-            <div class="attendance-card card" style="background: ${c.card}; border: 1px solid ${c.brd};">
-              <div class="card-header">
-                <span class="card-title" style="color: ${c.t1};">${t('attendanceTitle')}</span>
-                <span class="card-actions">
-                  <button class="pill-btn" style="border: 2px solid ${c.brd}; color: ${c.t2};">${t('viewLogs')}</button>
-                  <button class="pill-btn" style="border: 2px solid ${c.brd}; color: ${c.t2};">${t('sendExcuse')}</button>
-                </span>
-              </div>
-              <div class="attendance-list">
-                ${ATT.map(a => {
-                  const co = gc(a.cid);
-                  const rate = a.tot > 0 ? Math.round((a.p / a.tot) * 100) : 0;
-                  const left = a.mx - a.a;
-                  const danger = left <= 1;
-                  const warn = left <= 2 && !danger;
-                  return `
-                    <div class="attendance-item">
-                      <div class="attendance-header">
-                        <div class="attendance-course">
-                          <div class="attendance-dot" style="background: ${co?.color};"></div>
-                          <span style="font-size: 12px; font-weight: 700; color: ${c.t1};">${esc(a.cid)}</span>
-                          <span class="attendance-stats" style="color: ${c.t2};">
-                            <span style="color: ${c.gT};">${a.p}${t('present')}</span>
-                            <span style="color: ${c.rT};">${a.a}${t('absent')}</span>
-                            ${a.ex > 0 ? `<span style="color: ${c.bT};">${a.ex}${t('excused')}</span>` : ''}
-                          </span>
-                        </div>
-                        <div class="attendance-meta">
-                          <span class="attendance-rate" style="color: ${rate >= 80 ? c.gT : rate >= 60 ? c.wT : c.rT};">${rate}%</span>
-                          ${danger ? `<span class="status-badge" style="background: ${c.rBg}; color: ${c.rT};">${t('dropRisk')}</span>` :
-                            warn ? `<span class="status-badge" style="background: ${c.wBg}; color: ${c.wT};">${left} ${t('absLeft')}</span>` :
-                            `<span class="status-badge" style="background: ${c.gBg}; color: ${c.gT};">${t('safe')}</span>`}
-                        </div>
-                      </div>
-                      <div class="progress-bar" style="background: ${state.dark ? '#1E2433' : '#EDEEF2'};">
-                        <div class="progress-fill" style="width: ${rate}%; background: ${rate >= 80 ? c.grn : rate >= 60 ? c.wrn : c.red};"></div>
-                      </div>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-            </div>
-
-            <!-- Notifications + Feedback CTA -->
-            <div style="display: flex; flex-direction: column; gap: 16px; overflow: hidden;">
-              <!-- Notifications -->
-              <div class="notifications-card card" style="background: ${c.card}; border: 1px solid ${c.brd};">
-                <div class="card-header">
-                  <span class="card-title" style="color: ${c.t1};">${t('notifTitle')}</span>
-                  ${unread > 0 ? `<span class="notif-badge" style="background: ${c.rBg}; color: ${c.rT};">${unread}</span>` : ''}
-                  <span class="card-actions">
-                    <button class="pill-btn" style="border: 2px solid ${c.brd}; color: ${c.t2};" onclick="markAllRead()">${t('markRead')}</button>
-                  </span>
-                </div>
-                <div class="notifications-list">
-                  ${state.notifs.map((n, i) => {
-                    const iconTypes = {
-                      schedule: {icon: 'CalendarDays', bg: c.bBg, cl: c.bT},
-                      announce: {icon: 'Bell', bg: c.wBg, cl: c.wT},
-                      absence: {icon: 'CheckCircle', bg: c.gBg, cl: c.gT}
-                    };
-                    const {icon, bg, cl} = iconTypes[n.type] || iconTypes.announce;
-                    const ts = n.time === 'now' ? t('justNow') :
-                               n.time.includes('h') ? t('hoursAgo').replace('{0}', n.time.replace('h', '')) :
-                               t('daysAgo').replace('{0}', n.time.replace('d', ''));
-                    return `
-                      <div class="notification-item" style="border-bottom: ${i < state.notifs.length - 1 ? `1px solid ${c.brdL}` : 'none'};"
-                        onclick="markNotifRead(${n.id})">
-                        <div class="notification-icon" style="background: ${bg};">
-                          ${icons[icon].replace('width="24"', 'width="16"').replace('height="24"', 'height="16"').replace('stroke="currentColor"', `stroke="${cl}"`)}
-                        </div>
-                        <div class="notification-content">
-                          <div class="notification-title" style="font-weight: ${n.read ? 500 : 700}; color: ${c.t1};">${rtl ? esc(n.tAr) : esc(n.t)}</div>
-                          <div class="notification-body" style="color: ${c.t2};">${rtl ? esc(n.bAr) : esc(n.b)}</div>
-                        </div>
-                        <div class="notification-time">
-                          <span class="notification-time-text" style="color: ${c.t3};">${ts}</span>
-                          ${!n.read ? `<div class="notification-unread-dot" style="background: ${c.red};"></div>` : ''}
-                        </div>
-                      </div>
-                    `;
-                  }).join('')}
-                </div>
-              </div>
-
-              <!-- Feedback CTA -->
-              <div class="feedback-cta card" style="background: ${c.card}; border: 1px solid ${c.brd};" onclick="openFeedbackModal()">
-                <div class="feedback-icon" style="background: ${c.rBg};">
-                  ${icons.Star.replace('width="24"', 'width="22"').replace('height="24"', 'height="22"').replace('stroke="currentColor"', `stroke="${c.rT}"`)}
-                </div>
-                <div class="feedback-text">
-                  <div class="feedback-title" style="color: ${c.t1};">${t('feedbackTitle')}</div>
-                  <div class="feedback-subtitle" style="color: ${c.t2};">${t('feedbackCta')}</div>
-                </div>
-                <button class="pill-btn" style="border: 2px solid ${c.red}; background: ${c.rBg}; color: ${c.rT};">${t('openForm')}</button>
-              </div>
-            </div>
-          </div>
+          ${renderMainContent()}
         </div>
       `;
     }
@@ -2108,9 +2483,23 @@
       render();
     }
 
+    function syncFeedbackTextControls() {
+      const c = ctx.c || getColors();
+      const charCounter = document.getElementById('feedbackCharCounter');
+      if (charCounter) {
+        charCounter.textContent = t('charMin').replace('{0}', state.fbTxt.length);
+        charCounter.style.color = state.fbTxt.length >= 20 ? c.gT : c.t3;
+      }
+
+      const submitButton = document.getElementById('feedbackSubmitButton');
+      if (submitButton) {
+        submitButton.disabled = state.fbTxt.length < 20 || state.fbCR === 0 || state.fbSubmitting;
+      }
+    }
+
     function updateFbTxt(value) {
       state.fbTxt = value;
-      render();
+      syncFeedbackTextControls();
     }
 
     function toggleAnon() {
@@ -2214,22 +2603,37 @@
     }
 
     async function loadStudentData() {
-      const data = await api('/api/student/dashboard');
-      if (!data) return;
-      window.studentApiData = data;
-
-      COURSES = (data.courses || []).map(course => mapStudentCourse(course));
-      SCHED = mapScheduleFromCourses(COURSES);
-      ATT = (data.attendance || []).map(item => mapAttendanceItem(item));
-      state.notifs = (data.notifications || []).map(notification => mapNotification(notification));
-
-      try {
-        await loadAvailableSections();
-      } catch (error) {
-        console.warn('Student available sections API unavailable; using static registration fallback.', error);
-      }
-
+      state.loading = true;
+      state.error = null;
       render();
+      try {
+        const data = await api('/api/student/dashboard');
+        if (!data) throw new Error('No data returned from server.');
+        window.studentApiData = data;
+        COURSES = (data.courses || []).map(course => mapStudentCourse(course));
+        SCHED = mapScheduleFromCourses(COURSES);
+        ATT = (data.attendance || []).map(item => mapAttendanceItem(item));
+        state.notifs = (data.notifications || []).map(notification => mapNotification(notification));
+        try {
+          await loadAvailableSections();
+        } catch (err) {
+          console.warn('Available sections API unavailable; registration will use fallback.', err);
+        }
+        state.loading = false;
+        state.error = null;
+      } catch (err) {
+        state.loading = false;
+        state.error = err.message || 'Failed to load your dashboard.';
+      }
+      render();
+    }
+
+    function retryLoad() {
+      loadCurrentUser().then(loadStudentData).catch(err => {
+        state.loading = false;
+        state.error = err.message || 'Failed to connect to server.';
+        render();
+      });
     }
 
     function submitFeedback() {
@@ -2406,14 +2810,13 @@
       });
     }
 
-    // Initial render
+    // Initial render — shows skeleton immediately, then real data after API resolves
     render();
-    loadCurrentUser()
-      .then(loadStudentData)
-      .catch(error => {
-        console.warn('Student API data unavailable; keeping static dashboard fallback.', error);
-        alert(error.message);
-      });
+    loadCurrentUser().then(loadStudentData).catch(err => {
+      state.loading = false;
+      state.error = err.message || 'Failed to connect to server.';
+      render();
+    });
   </script>
 </body>
 </html>

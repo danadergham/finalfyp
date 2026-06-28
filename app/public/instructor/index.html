@@ -192,7 +192,8 @@
       display: flex;
       flex-direction: column;
       min-width: 0;
-      overflow: hidden;
+      overflow-x: hidden;
+      overflow-y: auto;
     }
 
     /* Top bar */
@@ -327,10 +328,13 @@
       padding: 20px;
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      grid-template-rows: auto auto 1fr;
+      grid-template-rows: auto auto;
+      grid-auto-rows: minmax(260px, auto);
       gap: 16px;
-      overflow: hidden;
+      overflow-x: hidden;
+      overflow-y: auto;
       min-height: 0;
+      align-content: start;
     }
 
     .card {
@@ -1443,6 +1447,75 @@
       padding: 24px 0;
       opacity: 0.6;
     }
+
+    .page-view {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-height: 0;
+    }
+
+    .page-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .page-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .page-actions {
+      display: flex;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    [dir="rtl"] .page-actions {
+      margin-left: 0;
+      margin-right: auto;
+    }
+
+    .schedule-full-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .roster-student-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1px solid;
+      transition: all 0.2s;
+    }
+
+    .roster-student-row:hover {
+      transform: translateX(3px);
+    }
+
+    [dir="rtl"] .roster-student-row:hover {
+      transform: translateX(-3px);
+    }
+    @keyframes skeleton-pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.4; }
+    }
+    .skeleton-box {
+      border-radius: 6px;
+      animation: skeleton-pulse 1.6s ease-in-out infinite;
+    }
   </style>
 </head>
 <body>
@@ -1712,46 +1785,10 @@
     };
 
     // Data
-    let SCHEDULE_TODAY = [
-      { time: "08:00", period: "AM", course: "CSC310", name: "Data Structures", section: "A", room: "B204", students: 42 },
-      { time: "10:00", period: "AM", course: "CSC320", name: "Algorithms", section: "B", room: "B310", students: 38 },
-      { time: "01:00", period: "PM", course: "CSC350", name: "Database Systems", section: "A", room: "Lab3", students: 36 },
-    ];
-
-    let COURSES = [
-      { code: "CSC310", name: "Data Structures", nameAr: "هياكل البيانات", students: 42, sections: 1, attendance: 92, color: "#D82018" },
-      { code: "CSC320", name: "Algorithms", nameAr: "الخوارزميات", students: 38, sections: 1, attendance: 88, color: "#085838" },
-      { code: "CSC350", name: "Database Systems", nameAr: "قواعد البيانات", students: 36, sections: 1, attendance: 85, color: "#7C4DBC" },
-      { code: "MTH301", name: "Discrete Mathematics", nameAr: "رياضيات منفصلة", students: 45, sections: 2, attendance: 90, color: "#1D6FA3" },
-    ];
-
-    let EVENTS = [
-      { day: 18, month: "JUN", title: "CSC310 Midterm Exam", course: "CSC310", time: "10:00 AM", type: "exam" },
-      { day: 20, month: "JUN", title: "CSC320 Project Presentation", course: "CSC320", time: "02:00 PM", type: "project" },
-      { day: 22, month: "JUN", title: "Office Hours", course: "General", time: "03:00 PM", type: "office" },
-    ];
-
-    let WEEKLY_SCHEDULE = {
-      mon: [
-        { time: "08:00 AM", course: "CSC310", room: "B204", color: "#D82018" },
-        { time: "10:00 AM", course: "CSC320", room: "B310", color: "#085838" },
-      ],
-      tue: [
-        { time: "09:00 AM", course: "MTH301", room: "C105", color: "#1D6FA3" },
-        { time: "01:00 PM", course: "CSC350", room: "Lab3", color: "#7C4DBC" },
-      ],
-      wed: [
-        { time: "08:00 AM", course: "CSC310", room: "B204", color: "#D82018" },
-        { time: "02:00 PM", course: "MTH301", room: "C105", color: "#1D6FA3" },
-      ],
-      thu: [
-        { time: "10:00 AM", course: "CSC320", room: "B310", color: "#085838" },
-        { time: "01:00 PM", course: "CSC350", room: "Lab3", color: "#7C4DBC" },
-      ],
-      fri: [
-        { time: "09:00 AM", course: "CSC310", room: "B204", color: "#D82018" },
-      ],
-    };
+    let SCHEDULE_TODAY = [];
+    let COURSES = [];
+    let EVENTS = [];
+    let WEEKLY_SCHEDULE = { mon: [], tue: [], wed: [], thu: [], fri: [] };
 
     // Available classrooms
     let CLASSROOMS = [
@@ -1780,50 +1817,8 @@
     }
 
     // Student data for each course (simulating DB export)
-    let STUDENTS_BY_COURSE = {
-      CSC310: [
-        { id: "202301001", name: "Ahmad Hassan", nameAr: "أحمد حسن" },
-        { id: "202301002", name: "Lina Khalil", nameAr: "لينا خليل" },
-        { id: "202301003", name: "Omar Farhat", nameAr: "عمر فرحات" },
-        { id: "202301004", name: "Maya Saab", nameAr: "مايا صعب" },
-        { id: "202301005", name: "Karim Sleiman", nameAr: "كريم سليمان" },
-        { id: "202301006", name: "Nour El Din", nameAr: "نور الدين" },
-        { id: "202301007", name: "Sarah Harb", nameAr: "سارة حرب" },
-        { id: "202301008", name: "Ziad Kassem", nameAr: "زياد قاسم" },
-      ],
-      CSC320: [
-        { id: "202301009", name: "Ali Moussa", nameAr: "علي موسى" },
-        { id: "202301010", name: "Rana Nasser", nameAr: "رنا ناصر" },
-        { id: "202301011", name: "Hassan Youssef", nameAr: "حسن يوسف" },
-        { id: "202301012", name: "Layla Jaber", nameAr: "ليلى جابر" },
-        { id: "202301013", name: "Fadi Khoury", nameAr: "فادي خوري" },
-        { id: "202301014", name: "Nadine Haddad", nameAr: "نادين حداد" },
-      ],
-      CSC350: [
-        { id: "202301015", name: "Rami Saleh", nameAr: "رامي صالح" },
-        { id: "202301016", name: "Dima Aoun", nameAr: "ديما عون" },
-        { id: "202301017", name: "Tarek Matar", nameAr: "طارق مطر" },
-        { id: "202301018", name: "Hiba Azar", nameAr: "هبة عازار" },
-        { id: "202301019", name: "Wassim Barakat", nameAr: "وسام بركات" },
-      ],
-      MTH301: [
-        { id: "202301020", name: "Marwan Daher", nameAr: "مروان ضاهر" },
-        { id: "202301021", name: "Jana Slim", nameAr: "جنى سليم" },
-        { id: "202301022", name: "Sami Rizk", nameAr: "سامي رزق" },
-        { id: "202301023", name: "Nada Wehbe", nameAr: "ندى وهبة" },
-        { id: "202301024", name: "Elie Abi Saab", nameAr: "إيلي أبي صعب" },
-        { id: "202301025", name: "Rasha Karam", nameAr: "رشا كرم" },
-      ],
-    };
-
-    // Resource history data (simulated)
-    let RESOURCE_HISTORY = [
-      { id: 1, source: 'static', course: 'CSC310', title: 'Chapter 1: Introduction to Data Structures', type: 'lecture', fileName: 'Chapter1.pdf', date: '2026-06-10', size: '2.4 MB' },
-      { id: 2, source: 'static', course: 'CSC310', title: 'Lab 1: Arrays and Linked Lists', type: 'assignment', fileName: 'Lab1.pdf', date: '2026-06-08', size: '1.2 MB' },
-      { id: 3, source: 'static', course: 'CSC320', title: 'Sorting Algorithms - Lecture Notes', type: 'lecture', fileName: 'Sorting.pptx', date: '2026-06-05', size: '3.8 MB' },
-      { id: 4, source: 'static', course: 'CSC350', title: 'SQL Basics - Reading Material', type: 'reading', fileName: 'SQL_Basics.pdf', date: '2026-06-03', size: '1.9 MB' },
-      { id: 5, source: 'static', course: 'MTH301', title: 'Set Theory Solutions', type: 'solution', fileName: 'SetTheory_Sol.pdf', date: '2026-06-01', size: '0.8 MB' },
-    ];
+    let STUDENTS_BY_COURSE = {};
+    let RESOURCE_HISTORY = [];
 
     // State
     let state = {
@@ -1831,6 +1826,8 @@
       dark: false,
       sbOpen: false,
       activeNav: 'dashboard',
+      loading: true,
+      error: null,
       aiOpen: false,
       attendanceModalOpen: false,
       selectedCourse: null,
@@ -1867,6 +1864,9 @@
       },
       instructorDashboardData: null,
       instructorResourcesData: null,
+      availDate: null,
+      availTime: '',
+      resourceFilterCourse: '',
     };
 
     function t(key) {
@@ -1984,12 +1984,9 @@
       COURSES = apiCourses;
       SCHEDULE_TODAY = mapTodayScheduleFromInstructorCourses(apiCourses);
       WEEKLY_SCHEDULE = mapScheduleFromInstructorCourses(apiCourses);
-
-      const existingStaticStudents = STUDENTS_BY_COURSE;
       STUDENTS_BY_COURSE = {};
       apiCourses.forEach(course => {
-        const key = getCourseKey(course);
-        STUDENTS_BY_COURSE[key] = existingStaticStudents[course.code] || [];
+        STUDENTS_BY_COURSE[getCourseKey(course)] = [];
       });
     }
 
@@ -2022,18 +2019,36 @@
     }
 
     async function loadInstructorData() {
-      const data = await api('/api/instructor/dashboard');
-      if (!data) return;
-      state.instructorDashboardData = data;
-      applyInstructorDashboardData(data);
+      state.loading = true;
+      state.error = null;
+      render();
       try {
-        const resources = await api('/api/instructor/resources');
-        state.instructorResourcesData = resources;
-        applyInstructorResourcesData(resources);
-      } catch (error) {
-        console.warn('Instructor resources API unavailable; using static resources fallback.', error);
+        const data = await api('/api/instructor/dashboard');
+        if (!data) throw new Error('No data returned from server.');
+        state.instructorDashboardData = data;
+        applyInstructorDashboardData(data);
+        try {
+          const resources = await api('/api/instructor/resources');
+          state.instructorResourcesData = resources;
+          applyInstructorResourcesData(resources);
+        } catch (err) {
+          console.warn('Resources API unavailable; resource list will be empty.', err);
+        }
+        state.loading = false;
+        state.error = null;
+      } catch (err) {
+        state.loading = false;
+        state.error = err.message || 'Failed to load your dashboard.';
       }
       render();
+    }
+
+    function retryInstructorLoad() {
+      loadCurrentUser().then(loadInstructorData).catch(err => {
+        state.loading = false;
+        state.error = err.message || 'Failed to connect to server.';
+        render();
+      });
     }
 
     async function loadAttendanceStudents(sectionId, courseKey) {
@@ -2105,6 +2120,560 @@
       return details.join('\n\n');
     }
 
+    // Shared render context
+    let ctx = {};
+
+    const INSTRUCTOR_VIEWS = {
+      schedule:      renderInstructorScheduleView,
+      courses:       renderInstructorCoursesView,
+      resources:     renderInstructorResourcesView,
+      announcements: renderInstructorAnnouncementsView,
+      events:        renderInstructorEventsView,
+      students:      renderInstructorStudentsView,
+      availability:  renderInstructorAvailabilityView,
+    };
+
+    function renderInstructorSkeleton() {
+      const { c } = ctx;
+      const box = (w, h) => `<div class="skeleton-box" style="width:${w};height:${h}px;background:${c.brd};"></div>`;
+      return `
+        <div class="page-view" style="gap:20px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            ${box('160px', 14)} ${box('80px', 14)}
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;">
+            ${[1,2,3,4].map(() => `
+              <div class="card" style="background:${c.card};border:1px solid ${c.brd};padding:20px;display:flex;flex-direction:column;gap:12px;">
+                ${box('48px', 48)} ${box('80%', 12)} ${box('50%', 12)}
+              </div>
+            `).join('')}
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;">
+            ${[1,2,3].map(() => `
+              <div class="card" style="background:${c.card};border:1px solid ${c.brd};padding:20px;display:flex;flex-direction:column;gap:12px;">
+                ${box('100%', 12)} ${box('70%', 12)} ${box('100%', 80)}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderInstructorErrorState() {
+      const { c } = ctx;
+      return `
+        <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:40px;">
+          <div class="card" style="background:${c.card};border:1px solid ${c.brd};padding:40px 32px;max-width:380px;width:100%;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;">
+            <div style="width:52px;height:52px;border-radius:50%;background:${c.rBg};display:flex;align-items:center;justify-content:center;">
+              ${icons.AlertCircle.replace('width="24"','width="26"').replace('height="24"','height="26"').replace('stroke="currentColor"',`stroke="${c.red}"`)}
+            </div>
+            <div style="font-size:14px;font-weight:700;color:${c.t1};">Unable to load your data</div>
+            <div style="font-size:12px;color:${c.t3};line-height:1.6;">${esc(state.error || 'Something went wrong. Please check your connection and try again.')}</div>
+            <button class="import-btn" style="background:${c.red};color:#fff;border:none;padding:8px 24px;margin-top:4px;cursor:pointer;" onclick="retryInstructorLoad()">Try again</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderInstructorMainContent() {
+      if (state.loading) return renderInstructorSkeleton();
+      if (state.error)   return renderInstructorErrorState();
+      const viewFn = INSTRUCTOR_VIEWS[state.activeNav];
+      return viewFn ? viewFn() : renderInstructorDashboardView();
+    }
+
+    function renderInstructorScheduleView() {
+      const { c, rtl } = ctx;
+      return `
+        <div class="page-view" style="display:flex;flex-direction:column;">
+          <div class="page-header">
+            <span class="page-title" style="color:${c.t1};">${esc(t('weeklySchedule'))}</span>
+            <div class="page-actions">
+              <button class="import-btn" style="background:${c.rBg};color:${c.rT};border:2px solid ${c.rT};">
+                ${icons.Download.replace('width="24"','width="14"').replace('height="24"','height="14"')}
+                ${esc(t('importSchedule'))}
+              </button>
+            </div>
+          </div>
+          <div class="schedule-full-grid">
+            ${['mon','tue','wed','thu','fri'].map(day => `
+              <div class="schedule-day-col">
+                <div class="schedule-day-header" style="background:${c.bg};color:${c.t1};border:1px solid ${c.brdL};">${esc(t(day))}</div>
+                ${(WEEKLY_SCHEDULE[day] || []).length === 0 ? `<div style="font-size:11px;color:${c.t3};text-align:center;padding:12px 0;">${esc(t('noClasses'))}</div>` : ''}
+                ${(WEEKLY_SCHEDULE[day] || []).map(slot => `
+                  <div class="schedule-slot" style="background:${slot.color}15;border-color:${slot.color};color:${c.t1};">
+                    <div class="schedule-slot-time" style="color:${slot.color};">${esc(slot.time)}</div>
+                    <div class="schedule-slot-course">${esc(slot.course)}</div>
+                    <div class="schedule-slot-room">${esc(slot.room)}</div>
+                  </div>
+                `).join('')}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderInstructorCoursesView() {
+      const { c, rtl } = ctx;
+      return `
+        <div class="page-view">
+          <div class="page-header">
+            <span class="page-title" style="color:${c.t1};">${esc(t('myCoursesList'))}</span>
+            <div class="page-actions">
+              <span style="font-size:11px;color:${c.t3};font-weight:600;">${COURSES.length} ${esc(t('sections'))}</span>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;">
+            ${COURSES.map(course => `
+              <div class="card" style="background:${c.card};border:1px solid ${c.brd};padding:20px;display:flex;flex-direction:column;gap:12px;">
+                <div style="display:flex;align-items:flex-start;gap:12px;">
+                  <div style="width:4px;height:52px;border-radius:2px;background:${course.color};flex-shrink:0;"></div>
+                  <div style="flex:1;min-width:0;">
+                    <div style="font-size:15px;font-weight:700;color:${course.color};">${esc(course.code)}</div>
+                    <div style="font-size:12px;color:${c.t1};margin-top:2px;font-weight:600;">${rtl ? esc(course.nameAr) : esc(course.name)}</div>
+                    ${course.section ? `<div style="font-size:11px;color:${c.t3};margin-top:2px;">${esc(t('sections'))}: ${esc(course.section)}</div>` : ''}
+                  </div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:11px;">
+                  <div style="display:flex;align-items:center;gap:4px;color:${c.t2};">
+                    ${icons.Users.replace('width="24"','width="12"').replace('height="24"','height="12"')}
+                    ${Number(course.students) || 0} ${esc(t('students'))}
+                  </div>
+                  <div style="display:flex;align-items:center;gap:4px;color:${c.t2};">
+                    ${icons.BarChart.replace('width="24"','width="12"').replace('height="24"','height="12"')}
+                    ${Number(course.attendance) || 0}% ${esc(t('avgAttendance'))}
+                  </div>
+                  ${course.room ? `<div style="color:${c.t3};grid-column:1/-1;display:flex;align-items:center;gap:4px;">
+                    ${icons.MapPin.replace('width="24"','width="12"').replace('height="24"','height="12"')}
+                    ${esc(course.room)}
+                  </div>` : ''}
+                </div>
+                <button class="pill-btn" style="border:2px solid ${course.color};color:${course.color};background:${course.color}15;align-self:flex-start;"
+                  onclick="openAttendanceModal(${jsArg(getCourseKey(course))})">
+                  ${icons.ClipboardCheck.replace('width="24"','width="14"').replace('height="24"','height="14"')}
+                  ${esc(t('takeAttendance'))}
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderInstructorResourcesView() {
+      const { c, rtl } = ctx;
+      const filteredResources = state.resourceFilterCourse
+        ? RESOURCE_HISTORY.filter(r => resourceMatchesSelection(r, state.resourceFilterCourse))
+        : RESOURCE_HISTORY;
+      return `
+        <div class="page-view">
+          <div class="page-header">
+            <span class="page-title" style="color:${c.t1};">${esc(t('resourceHistory'))}</span>
+            <div class="page-actions">
+              <select style="padding:6px 10px;border-radius:10px;border:2px solid ${c.brd};background:${c.card};color:${c.t1};font-size:11px;font-family:'Cairo',sans-serif;"
+                onchange="state.resourceFilterCourse=this.value;render()">
+                <option value="">${esc(t('viewAll'))}</option>
+                ${COURSES.map(course => `<option value="${esc(getCourseKey(course))}" ${state.resourceFilterCourse === getCourseKey(course) ? 'selected' : ''}>${esc(course.code)}</option>`).join('')}
+              </select>
+              <button class="pill-btn" style="border:2px solid ${c.blu};background:${c.bBg};color:${c.bT};" onclick="openResourceModal()">
+                ${icons.Upload.replace('width="24"','width="14"').replace('height="24"','height="14"')}
+                ${esc(t('uploadResource'))}
+              </button>
+            </div>
+          </div>
+          ${filteredResources.length === 0 ? `
+            <div style="flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;">
+              ${icons.FileText.replace('width="24"','width="48"').replace('height="24"','height="48"').replace('stroke="currentColor"',`stroke="${c.t3}"`)}
+              <div style="font-size:14px;font-weight:600;color:${c.t2};">${esc(t('noResourcesYet'))}</div>
+            </div>
+          ` : `
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              ${filteredResources.map(resource => `
+                <div class="resource-item" style="background:${c.card};border-color:${c.brdL};">
+                  <div class="resource-icon" style="background:${c.bBg};">
+                    ${icons.FileText.replace('width="24"','width="18"').replace('height="24"','height="18"').replace('stroke="currentColor"',`stroke="${c.bT}"`)}
+                  </div>
+                  <div class="resource-details">
+                    <div class="resource-title" style="color:${c.t1};">${esc(resource.title)}</div>
+                    <div class="resource-meta" style="color:${c.t3};">${esc(resource.course || resource.code || '')} • ${esc(resource.fileName)} • ${esc(resource.date || '')}</div>
+                  </div>
+                  <div class="resource-actions">
+                    <button class="resource-action-btn" style="background:${c.rBg};color:${c.rT};">
+                      ${icons.Trash.replace('width="24"','width="12"').replace('height="24"','height="12"')}
+                      ${esc(t('delete'))}
+                    </button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderInstructorAnnouncementsView() {
+      const { c, rtl } = ctx;
+      return `
+        <div class="page-view">
+          <div class="page-header">
+            <span class="page-title" style="color:${c.t1};">${esc(t('announcements'))}</span>
+            <div class="page-actions">
+              <button class="pill-btn" style="border:2px solid ${c.red};background:${c.rBg};color:${c.rT};" onclick="openAnnouncementModal()">
+                ${icons.Megaphone.replace('width="24"','width="14"').replace('height="24"','height="14"')}
+                ${esc(t('createAnnouncement'))}
+              </button>
+            </div>
+          </div>
+          <div class="card" style="background:${c.card};border:1px solid ${c.brd};padding:40px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;">
+            ${icons.Megaphone.replace('width="24"','width="48"').replace('height="24"','height="48"').replace('stroke="currentColor"',`stroke="${c.t3}"`)}
+            <div style="font-size:14px;font-weight:600;color:${c.t2};">${esc(t('publishNotice'))}</div>
+            <div style="font-size:12px;color:${c.t3};">Click the button above to create and publish an announcement to your students.</div>
+            <button class="pill-btn" style="border:2px solid ${c.red};background:${c.red};color:#fff;padding:10px 24px;" onclick="openAnnouncementModal()">
+              ${esc(t('createAnnouncement'))}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderInstructorEventsView() {
+      const { c, rtl } = ctx;
+      const typeColors = { exam: c.red, project: c.prp, office: c.grn, class: c.blu };
+      return `
+        <div class="page-view">
+          <div class="page-header">
+            <span class="page-title" style="color:${c.t1};">${esc(t('events'))}</span>
+            <div class="page-actions">
+              <button class="pill-btn" style="border:2px solid ${c.prp};background:${c.pBg};color:${c.pT};" onclick="openEventModal()">
+                ${icons.CalendarPlus.replace('width="24"','width="14"').replace('height="24"','height="14"')}
+                ${esc(t('scheduleEvent'))}
+              </button>
+            </div>
+          </div>
+          ${EVENTS.length === 0 ? `
+            <div style="flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;">
+              ${icons.CalendarPlus.replace('width="24"','width="48"').replace('height="24"','height="48"').replace('stroke="currentColor"',`stroke="${c.t3}"`)}
+              <div style="font-size:14px;font-weight:600;color:${c.t2};">${esc(t('noEvents'))}</div>
+            </div>
+          ` : `
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              ${EVENTS.map(ev => {
+                const col = typeColors[ev.type] || c.blu;
+                return `
+                  <div class="card" style="background:${c.card};border:1px solid ${c.brd};padding:16px 20px;display:flex;align-items:center;gap:16px;">
+                    <div style="width:56px;text-align:center;flex-shrink:0;">
+                      <div style="font-size:22px;font-weight:700;color:${col};line-height:1;">${ev.day}</div>
+                      <div style="font-size:10px;color:${c.t3};text-transform:uppercase;">${esc(ev.month)}</div>
+                    </div>
+                    <div style="width:1px;height:40px;background:${c.brdL};flex-shrink:0;"></div>
+                    <div style="flex:1;min-width:0;">
+                      <div style="font-size:13px;font-weight:700;color:${c.t1};">${esc(ev.title)}</div>
+                      <div style="font-size:11px;color:${c.t2};margin-top:3px;display:flex;align-items:center;gap:8px;">
+                        ${icons.Clock.replace('width="24"','width="12"').replace('height="24"','height="12"')}
+                        ${esc(ev.time)}
+                      </div>
+                    </div>
+                    <span style="padding:4px 10px;border-radius:6px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;background:${col}15;color:${col};">${esc(ev.type)}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderInstructorStudentsView() {
+      const { c, rtl } = ctx;
+      const currentKey = state.selectedCourse;
+      const students = STUDENTS_BY_COURSE[currentKey] || [];
+      return `
+        <div class="page-view">
+          <div class="page-header">
+            <span class="page-title" style="color:${c.t1};">${esc(t('students'))}</span>
+            <div class="page-actions">
+              <select style="padding:6px 12px;border-radius:10px;border:2px solid ${c.brd};background:${c.card};color:${c.t1};font-size:12px;font-family:'Cairo',sans-serif;"
+                onchange="selectCourseForRoster(this.value)">
+                <option value="">${esc(t('selectCoursePlaceholder'))}</option>
+                ${COURSES.map(course => `
+                  <option value="${esc(getCourseKey(course))}" ${currentKey === getCourseKey(course) ? 'selected' : ''}>
+                    ${esc(course.code)} — ${rtl ? esc(course.nameAr) : esc(course.name)}
+                  </option>
+                `).join('')}
+              </select>
+            </div>
+          </div>
+          ${!currentKey ? `
+            <div style="flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;">
+              ${icons.Users.replace('width="24"','width="48"').replace('height="24"','height="48"').replace('stroke="currentColor"',`stroke="${c.t3}"`)}
+              <div style="font-size:14px;font-weight:600;color:${c.t2};">Select a course to view the student roster</div>
+            </div>
+          ` : `
+            <div style="display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:10px;background:${c.card};border:1px solid ${c.brd};font-size:12px;color:${c.t2};">
+              ${icons.Users.replace('width="24"','width="14"').replace('height="24"','height="14"')}
+              <span style="font-weight:600;color:${c.t1};">${students.length}</span> students enrolled
+              <button class="pill-btn" style="border:2px solid ${c.red};background:${c.rBg};color:${c.rT};margin-left:auto;"
+                onclick="openAttendanceModal(${jsArg(currentKey)})">
+                ${icons.ClipboardCheck.replace('width="24"','width="14"').replace('height="24"','height="14"')}
+                ${esc(t('takeAttendance'))}
+              </button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              ${students.length === 0 ? `
+                <div style="text-align:center;padding:40px;color:${c.t3};font-size:13px;">No students loaded — click Take Attendance to load roster</div>
+              ` : students.map((student, i) => `
+                <div class="roster-student-row" style="background:${c.card};border-color:${c.brdL};">
+                  <div style="width:32px;height:32px;border-radius:50%;background:${c.rBg};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:${c.rT};flex-shrink:0;">${i+1}</div>
+                  <div style="flex:1;min-width:0;">
+                    <div style="font-size:13px;font-weight:600;color:${c.t1};">${rtl ? esc(student.nameAr) : esc(student.name)}</div>
+                    <div style="font-size:11px;color:${c.t3};margin-top:2px;">ID: ${esc(student.universityId || student.id)}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderInstructorAvailabilityView() {
+      const { c, rtl } = ctx;
+      const hasRooms = CLASSROOMS.length > 0;
+      return `
+        <div class="page-view">
+          <div class="page-header">
+            <span class="page-title" style="color:${c.t1};">${esc(t('availability'))}</span>
+          </div>
+          <div class="card" style="background:${c.card};border:1px solid ${c.brd};padding:20px;">
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:${c.t3};margin-bottom:12px;">Filter</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end;">
+              <div>
+                <div style="font-size:11px;font-weight:600;color:${c.t3};margin-bottom:6px;">${esc(t('eventDate'))}</div>
+                <input type="date" class="form-input" id="availDateInput"
+                  value="${esc(state.availDate || new Date().toISOString().split('T')[0])}"
+                  style="background:${c.bg};border-color:${c.brd};color:${c.t1};"
+                  onchange="state.availDate=this.value;render()">
+              </div>
+              <div>
+                <div style="font-size:11px;font-weight:600;color:${c.t3};margin-bottom:6px;">${esc(t('eventTime'))}</div>
+                <input type="time" class="form-input" id="availTimeInput"
+                  value="${esc(state.availTime || '')}"
+                  style="background:${c.bg};border-color:${c.brd};color:${c.t1};"
+                  onchange="state.availTime=this.value;render()">
+              </div>
+              <button class="pill-btn" style="border:2px solid ${c.red};background:${c.red};color:#fff;padding:10px 18px;"
+                onclick="checkAvailabilityView()">
+                ${icons.Search.replace('width="24"','width="14"').replace('height="24"','height="14"')}
+                ${esc(t('checkAvailability')).split(' ').slice(0,2).join(' ')}
+              </button>
+            </div>
+          </div>
+          ${hasRooms ? `
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;">
+              ${CLASSROOMS.map(room => {
+                const occupied = room.isOccupied;
+                const col = occupied ? c.red : c.grn;
+                const bg = occupied ? c.rBg : c.gBg;
+                return `
+                  <div class="card" style="background:${bg};border:1px solid ${col};padding:14px;display:flex;flex-direction:column;gap:6px;">
+                    <div style="font-size:15px;font-weight:700;color:${col};">${esc(room.name)}</div>
+                    <div style="font-size:11px;color:${c.t2};">
+                      ${icons.Users.replace('width="24"','width="10"').replace('height="24"','height="10"')}
+                      ${Number(room.capacity)||0} ${esc(t('capacity'))}
+                    </div>
+                    ${room.hasProjector ? `<div style="font-size:10px;color:${c.pT};">
+                      ${icons.Projector.replace('width="24"','width="10"').replace('height="24"','height="10"')}
+                      Projector
+                    </div>` : ''}
+                    <div style="font-size:10px;font-weight:700;color:${col};text-transform:uppercase;letter-spacing:0.04em;margin-top:4px;">
+                      ${occupied ? esc(t('occupied')) : esc(t('available'))}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : `
+            <div style="flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;">
+              ${icons.Clock.replace('width="24"','width="48"').replace('height="24"','height="48"').replace('stroke="currentColor"',`stroke="${c.t3}"`)}
+              <div style="font-size:14px;font-weight:600;color:${c.t2};">Select a date and time, then click Check</div>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderInstructorDashboardView() {
+      const { c, rtl } = ctx;
+      const totalStudents = COURSES.reduce((sum, course) => sum + course.students, 0);
+      return `
+        <div class="dashboard-grid">
+          <!-- Stats Row -->
+          <div class="stats-row">
+            <div class="welcome-text" style="color: ${c.t2};">
+              <span class="welcome-label" style="color: ${c.t3};">${esc(t('welcome'))}</span>
+              <span class="welcome-name" style="color: ${c.t1};">${esc(window.currentUser?.name || t('instructorName'))}</span>
+            </div>
+            ${[
+              {v:COURSES.length, l:t('myCourses'), icon:"BookOpen", bg:c.rBg, cl:c.rT},
+              {v:totalStudents, l:t('totalStudents'), icon:"Users", bg:c.bBg, cl:c.bT}
+            ].map(s => `
+              <div class="stat-card card" style="background: ${c.card}; border: 1px solid ${c.brd};">
+                <div class="stat-icon" style="background: ${s.bg};">
+                  ${icons[s.icon].replace('width="24"', 'width="20"').replace('height="24"', 'height="20"').replace('stroke="currentColor"', `stroke="${s.cl}"`)}
+                </div>
+                <div class="stat-info">
+                  <div class="stat-label" style="color: ${c.t3};">${esc(s.l)}</div>
+                  <div class="stat-value" style="color: ${c.t1};">${s.v}</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Quick Actions Row -->
+          <div class="quick-actions-row">
+            ${[
+              {title:t('createAnnouncement'), subtitle:t('publishNotice'), icon:"Megaphone", bg:c.rBg, cl:c.rT, action:"openAnnouncementModal()"},
+              {title:t('uploadResource'), subtitle:t('shareMaterials'), icon:"Upload", bg:c.bBg, cl:c.bT, action:"openResourceModal()"},
+              {title:t('scheduleEvent'), subtitle:t('planSession'), icon:"CalendarPlus", bg:c.pBg, cl:c.pT, action:"openEventModal()"}
+            ].map(a => `
+              <div class="action-card card" style="background: ${c.card}; border: 1px solid ${c.brd};"
+                ${a.action ? `onclick="${a.action}"` : ''}>
+                <div class="action-icon" style="background: ${a.bg};">
+                  ${icons[a.icon].replace('width="24"', 'width="18"').replace('height="24"', 'height="18"').replace('stroke="currentColor"', `stroke="${a.cl}"`)}
+                </div>
+                <div class="action-text">
+                  <div class="action-title" style="color: ${c.t1};">${esc(a.title)}</div>
+                  <div class="action-subtitle" style="color: ${c.t2};">${esc(a.subtitle)}</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Today's Schedule -->
+          <div class="schedule-card card" style="background: ${c.card}; border: 1px solid ${c.brd};">
+            <div class="card-header">
+              <span class="card-title" style="color: ${c.t1};">${t('todaySchedule')}</span>
+              <span class="card-actions">
+                <button class="pill-btn" style="border: 2px solid ${c.brd}; color: ${c.t2};">${esc(t('viewFull'))}</button>
+              </span>
+            </div>
+            <div class="schedule-list">
+              ${SCHEDULE_TODAY.length === 0 ? `
+                <div class="no-items-msg" style="color: ${c.t3};">${esc(t('noClasses'))}</div>
+              ` : SCHEDULE_TODAY.map(cls => `
+                <div class="schedule-item" style="background: ${c.bg}; border: 1px solid ${c.brdL};">
+                  <div class="schedule-time">
+                    <div class="schedule-time-hour" style="color: ${c.t1};">${esc(cls.time)}</div>
+                    <div class="schedule-time-period" style="color: ${c.t3};">${esc(cls.period)}</div>
+                  </div>
+                  <div class="schedule-details">
+                    <div class="schedule-course" style="color: ${c.t1};">${esc(cls.course)} - ${esc(cls.name)}</div>
+                    <div class="schedule-meta" style="color: ${c.t2};">
+                      <span class="schedule-meta-item">
+                        ${icons.Users.replace('width="24"', 'width="12"').replace('height="24"', 'height="12"')}
+                        ${Number(cls.students) || 0} students
+                      </span>
+                      <span class="schedule-meta-item">
+                        ${icons.MapPin.replace('width="24"', 'width="12"').replace('height="24"', 'height="12"')}
+                        ${esc(cls.room)}
+                      </span>
+                      <span class="schedule-meta-item">Sec ${esc(cls.section)}</span>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- My Courses -->
+          <div class="courses-card card" style="background: ${c.card}; border: 1px solid ${c.brd};">
+            <div class="card-header">
+              <span class="card-title" style="color: ${c.t1};">${t('myCoursesList')}</span>
+              <span class="card-actions">
+                <button class="pill-btn" style="border: 2px solid ${c.brd}; color: ${c.t2};">${esc(t('viewAll'))}</button>
+              </span>
+            </div>
+            <div class="courses-grid">
+              ${COURSES.map(course => `
+                <div class="course-item" style="background: ${c.bg}; border: 1px solid ${c.brdL};">
+                  <div class="course-header">
+                    <div style="flex: 1;">
+                      <div class="course-code" style="color: ${course.color};">${esc(course.code)}</div>
+                      <div class="course-name" style="color: ${c.t2};">${rtl ? esc(course.nameAr) : esc(course.name)}</div>
+                    </div>
+                  </div>
+                  <div class="course-stats" style="color: ${c.t3};">
+                    <div class="course-stat">
+                      ${icons.Users.replace('width="24"', 'width="12"').replace('height="24"', 'height="12"')}
+                      ${Number(course.students) || 0} ${esc(t('students'))}
+                    </div>
+                    <div class="course-stat">
+                      ${icons.BarChart.replace('width="24"', 'width="12"').replace('height="24"', 'height="12"')}
+                      ${Number(course.attendance) || 0}%
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Weekly Schedule -->
+          <div class="weekly-schedule-card card" style="background: ${c.card}; border: 1px solid ${c.brd};">
+            <div class="card-header">
+              <span class="card-title" style="color: ${c.t1};">${t('weeklySchedule')}</span>
+              <span class="card-actions">
+                <button class="import-btn" style="background: ${c.rBg}; color: ${c.rT}; border: 2px solid ${c.rT};">
+                  ${icons.Download.replace('width="24"', 'width="14"').replace('height="24"', 'height="14"')}
+                  ${esc(t('importSchedule'))}
+                </button>
+              </span>
+            </div>
+            <div class="schedule-week-grid">
+              ${['mon', 'tue', 'wed', 'thu', 'fri'].map(day => `
+                <div class="schedule-day-col">
+                  <div class="schedule-day-header" style="background: ${c.bg}; color: ${c.t1}; border: 1px solid ${c.brdL};">
+                    ${esc(t(day))}
+                  </div>
+                  ${(WEEKLY_SCHEDULE[day] || []).map(slot => `
+                    <div class="schedule-slot" style="background: ${slot.color}15; border-color: ${slot.color}; color: ${c.t1};">
+                      <div class="schedule-slot-time" style="color: ${slot.color};">${esc(slot.time)}</div>
+                      <div class="schedule-slot-course">${esc(slot.course)}</div>
+                      <div class="schedule-slot-room">${esc(slot.room)}</div>
+                    </div>
+                  `).join('')}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Attendance Management -->
+          <div class="attendance-card card" style="background: ${c.card}; border: 1px solid ${c.brd};">
+            <div class="card-header">
+              <span class="card-title" style="color: ${c.t1};">${t('manageAttendance')}</span>
+            </div>
+            <div class="course-sheets">
+              ${COURSES.map(course => {
+                const key = getCourseKey(course);
+                return `
+                  <div class="course-sheet"
+                    style="background: ${course.color}15; border-color: ${course.color};"
+                    onclick="openAttendanceModal(${jsArg(key)})">
+                    <div class="course-sheet-code" style="color: ${course.color};">${esc(course.code)}</div>
+                    <div class="course-sheet-name" style="color: ${c.t1};">${rtl ? esc(course.nameAr) : esc(course.name)}</div>
+                    <div class="course-sheet-count" style="color: ${c.t2};">
+                      ${icons.Users.replace('width="24"', 'width="10"').replace('height="24"', 'height="10"')}
+                      ${STUDENTS_BY_COURSE[key]?.length || course.students || 0} ${esc(t('studentsPresent'))}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     function getColors() {
       const dark = state.dark;
       return {
@@ -2138,6 +2707,7 @@
       const avgAttendance = COURSES.length > 0 ? Math.round(COURSES.reduce((sum, course) => sum + course.attendance, 0) / COURSES.length) : 0;
       const selectedCourse = findCourseByKey(state.selectedCourse);
       const selectedStudents = STUDENTS_BY_COURSE[state.selectedCourse] || [];
+      ctx = { c, rtl };
 
       const app = document.getElementById('app');
       app.setAttribute('dir', rtl ? 'rtl' : 'ltr');
@@ -2218,171 +2788,7 @@
             </div>
           </div>
 
-          <!-- Dashboard Grid -->
-          <div class="dashboard-grid">
-            <!-- Stats Row -->
-            <div class="stats-row">
-              <div class="welcome-text" style="color: ${c.t2};">
-                <span class="welcome-label" style="color: ${c.t3};">${esc(t('welcome'))}</span>
-                <span class="welcome-name" style="color: ${c.t1};">${esc(window.currentUser?.name || t('instructorName'))}</span>
-              </div>
-              ${[
-                {v:COURSES.length, l:t('myCourses'), icon:"BookOpen", bg:c.rBg, cl:c.rT},
-                {v:totalStudents, l:t('totalStudents'), icon:"Users", bg:c.bBg, cl:c.bT}
-              ].map(s => `
-                <div class="stat-card card" style="background: ${c.card}; border: 1px solid ${c.brd};">
-                  <div class="stat-icon" style="background: ${s.bg};">
-                    ${icons[s.icon].replace('width="24"', 'width="20"').replace('height="24"', 'height="20"').replace('stroke="currentColor"', `stroke="${s.cl}"`)}
-                  </div>
-                  <div class="stat-info">
-                    <div class="stat-label" style="color: ${c.t3};">${esc(s.l)}</div>
-                    <div class="stat-value" style="color: ${c.t1};">${s.v}</div>
-                  </div>
-                </div>
-              `).join('')}
-            </div>
-
-            <!-- Quick Actions Row -->
-            <div class="quick-actions-row">
-              ${[
-                {title:t('createAnnouncement'), subtitle:t('publishNotice'), icon:"Megaphone", bg:c.rBg, cl:c.rT, action:"openAnnouncementModal()"},
-                {title:t('uploadResource'), subtitle:t('shareMaterials'), icon:"Upload", bg:c.bBg, cl:c.bT, action:"openResourceModal()"},
-                {title:t('scheduleEvent'), subtitle:t('planSession'), icon:"CalendarPlus", bg:c.pBg, cl:c.pT, action:"openEventModal()"}
-              ].map(a => `
-                <div class="action-card card" style="background: ${c.card}; border: 1px solid ${c.brd};"
-                  ${a.action ? `onclick="${a.action}"` : ''}>
-                  <div class="action-icon" style="background: ${a.bg};">
-                    ${icons[a.icon].replace('width="24"', 'width="18"').replace('height="24"', 'height="18"').replace('stroke="currentColor"', `stroke="${a.cl}"`)}
-                  </div>
-                  <div class="action-text">
-                    <div class="action-title" style="color: ${c.t1};">${esc(a.title)}</div>
-                    <div class="action-subtitle" style="color: ${c.t2};">${esc(a.subtitle)}</div>
-                  </div>
-                </div>
-              `).join('')}
-            </div>
-
-            <!-- Today's Schedule -->
-            <div class="schedule-card card" style="background: ${c.card}; border: 1px solid ${c.brd};">
-              <div class="card-header">
-                <span class="card-title" style="color: ${c.t1};">${t('todaySchedule')}</span>
-                <span class="card-actions">
-                  <button class="pill-btn" style="border: 2px solid ${c.brd}; color: ${c.t2};">${esc(t('viewFull'))}</button>
-                </span>
-              </div>
-              <div class="schedule-list">
-                ${SCHEDULE_TODAY.length === 0 ? `
-                  <div class="no-items-msg" style="color: ${c.t3};">${esc(t('noClasses'))}</div>
-                ` : SCHEDULE_TODAY.map(cls => `
-                  <div class="schedule-item" style="background: ${c.bg}; border: 1px solid ${c.brdL};">
-                    <div class="schedule-time">
-                      <div class="schedule-time-hour" style="color: ${c.t1};">${esc(cls.time)}</div>
-                      <div class="schedule-time-period" style="color: ${c.t3};">${esc(cls.period)}</div>
-                    </div>
-                    <div class="schedule-details">
-                        <div class="schedule-course" style="color: ${c.t1};">${esc(cls.course)} - ${esc(cls.name)}</div>
-                      <div class="schedule-meta" style="color: ${c.t2};">
-                        <span class="schedule-meta-item">
-                          ${icons.Users.replace('width="24"', 'width="12"').replace('height="24"', 'height="12"')}
-                          ${Number(cls.students) || 0} students
-                        </span>
-                        <span class="schedule-meta-item">
-                          ${icons.MapPin.replace('width="24"', 'width="12"').replace('height="24"', 'height="12"')}
-                          ${esc(cls.room)}
-                        </span>
-                        <span class="schedule-meta-item">Sec ${esc(cls.section)}</span>
-                      </div>
-                    </div>
-                  </div>
-                `).join('')}
-              </div>
-            </div>
-
-            <!-- My Courses -->
-            <div class="courses-card card" style="background: ${c.card}; border: 1px solid ${c.brd};">
-              <div class="card-header">
-                <span class="card-title" style="color: ${c.t1};">${t('myCoursesList')}</span>
-                <span class="card-actions">
-                  <button class="pill-btn" style="border: 2px solid ${c.brd}; color: ${c.t2};">${esc(t('viewAll'))}</button>
-                </span>
-              </div>
-              <div class="courses-grid">
-                ${COURSES.map(course => `
-                  <div class="course-item" style="background: ${c.bg}; border: 1px solid ${c.brdL};">
-                    <div class="course-header">
-                      <div style="flex: 1;">
-                        <div class="course-code" style="color: ${course.color};">${esc(course.code)}</div>
-                        <div class="course-name" style="color: ${c.t2};">${rtl ? esc(course.nameAr) : esc(course.name)}</div>
-                      </div>
-                    </div>
-                    <div class="course-stats" style="color: ${c.t3};">
-                      <div class="course-stat">
-                        ${icons.Users.replace('width="24"', 'width="12"').replace('height="24"', 'height="12"')}
-                        ${Number(course.students) || 0} ${esc(t('students'))}
-                      </div>
-                      <div class="course-stat">
-                        ${icons.BarChart.replace('width="24"', 'width="12"').replace('height="24"', 'height="12"')}
-                        ${Number(course.attendance) || 0}%
-                      </div>
-                    </div>
-                  </div>
-                `).join('')}
-              </div>
-            </div>
-
-            <!-- Weekly Schedule -->
-            <div class="weekly-schedule-card card" style="background: ${c.card}; border: 1px solid ${c.brd};">
-              <div class="card-header">
-                <span class="card-title" style="color: ${c.t1};">${t('weeklySchedule')}</span>
-                <span class="card-actions">
-                  <button class="import-btn" style="background: ${c.rBg}; color: ${c.rT}; border: 2px solid ${c.rT};">
-                    ${icons.Download.replace('width="24"', 'width="14"').replace('height="24"', 'height="14"')}
-                    ${esc(t('importSchedule'))}
-                  </button>
-                </span>
-              </div>
-              <div class="schedule-week-grid">
-                ${['mon', 'tue', 'wed', 'thu', 'fri'].map(day => `
-                  <div class="schedule-day-col">
-                    <div class="schedule-day-header" style="background: ${c.bg}; color: ${c.t1}; border: 1px solid ${c.brdL};">
-                      ${esc(t(day))}
-                    </div>
-                    ${(WEEKLY_SCHEDULE[day] || []).map(slot => `
-                      <div class="schedule-slot" style="background: ${slot.color}15; border-color: ${slot.color}; color: ${c.t1};">
-                        <div class="schedule-slot-time" style="color: ${slot.color};">${esc(slot.time)}</div>
-                        <div class="schedule-slot-course">${esc(slot.course)}</div>
-                        <div class="schedule-slot-room">${esc(slot.room)}</div>
-                      </div>
-                    `).join('')}
-                  </div>
-                `).join('')}
-              </div>
-            </div>
-
-            <!-- Attendance Management -->
-            <div class="attendance-card card" style="background: ${c.card}; border: 1px solid ${c.brd};">
-              <div class="card-header">
-                <span class="card-title" style="color: ${c.t1};">${t('manageAttendance')}</span>
-              </div>
-              <div class="course-sheets">
-                  ${COURSES.map(course => {
-                    const key = getCourseKey(course);
-                    return `
-                  <div class="course-sheet"
-                    style="background: ${course.color}15; border-color: ${course.color};"
-                    onclick="openAttendanceModal(${jsArg(key)})">
-                    <div class="course-sheet-code" style="color: ${course.color};">${esc(course.code)}</div>
-                    <div class="course-sheet-name" style="color: ${c.t1};">${rtl ? esc(course.nameAr) : esc(course.name)}</div>
-                    <div class="course-sheet-count" style="color: ${c.t2};">
-                      ${icons.Users.replace('width="24"', 'width="10"').replace('height="24"', 'height="10"')}
-                      ${STUDENTS_BY_COURSE[key]?.length || course.students || 0} ${esc(t('studentsPresent'))}
-                    </div>
-                  </div>
-                `;
-                  }).join('')}
-              </div>
-            </div>
-          </div>
+          ${renderInstructorMainContent()}
         </div>
 
         <!-- Attendance Modal -->
@@ -2941,6 +3347,27 @@
       `;
     }
 
+    function selectCourseForRoster(courseKey) {
+      state.selectedCourse = courseKey;
+      const course = findCourseByKey(courseKey);
+      if (course?.sectionId && (!STUDENTS_BY_COURSE[courseKey] || STUDENTS_BY_COURSE[courseKey].length === 0)) {
+        loadAttendanceStudents(course.sectionId, courseKey)
+          .catch(err => console.warn('Could not load roster:', err));
+      }
+      render();
+    }
+
+    function checkAvailabilityView() {
+      if (!state.availDate) { alert('Please select a date first'); return; }
+      loadRoomAvailability({
+        date: state.availDate,
+        startTime: state.availTime || undefined,
+        durationMinutes: 90,
+      })
+        .then(() => render())
+        .catch(() => render());
+    }
+
     // Event handlers
     function toggleSidebar() {
       state.sbOpen = !state.sbOpen;
@@ -3293,9 +3720,13 @@
       }
     });
 
-    // Initial render
+    // Initial render — shows skeleton immediately, then real data after API resolves
     render();
-    loadCurrentUser().then(loadInstructorData).catch(error => alert(error.message));
+    loadCurrentUser().then(loadInstructorData).catch(err => {
+      state.loading = false;
+      state.error = err.message || 'Failed to connect to server.';
+      render();
+    });
   </script>
 </body>
 </html>
