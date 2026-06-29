@@ -145,6 +145,7 @@
         codePlaceholder: '000000',
         verify: 'Verify',
         verifying: 'Verifying...',
+        verifySuccess: 'Verification successful!',
         resendIn: 'Resend in',
         resend: 'Resend code',
         wrongEmail: 'Wrong email?',
@@ -204,6 +205,7 @@
         codePlaceholder: '000000',
         verify: 'تحقق',
         verifying: 'جارٍ التحقق...',
+        verifySuccess: 'تم التحقق بنجاح!',
         resendIn: 'إعادة الإرسال خلال',
         resend: 'إعادة إرسال الرمز',
         wrongEmail: 'بريد خاطئ؟',
@@ -258,6 +260,7 @@
       showConfirmPassword: false,
       loading: false,
       error: '',
+      otpSuccess: false,
       scanning: false,
       scanned: false,
       scanError: false,
@@ -334,10 +337,7 @@
           state.scanning = false;
           state.scanned = true;
           if (data.name) state.nameAr = data.name;
-          if (data.first_name || data.fathers_name || data.family_name) {
-            const parts = [data.first_name, data.fathers_name, data.family_name].filter(Boolean);
-            if (!state.nameEn && parts.length) state.nameEn = parts.join(' ');
-          }
+          // nameEn is intentionally left blank — student fills it manually
           if (data.file_number) state.universityId = data.file_number;
           if (data.department) state.department = data.department;
           render();
@@ -390,8 +390,13 @@
         if (!res.ok) throw new Error(data.error?.message || 'Invalid code.');
         state.loading = false;
         state.token = data.token;
-        state.step = 3;
+        state.otpSuccess = true;
         render();
+        setTimeout(() => {
+          state.otpSuccess = false;
+          state.step = 3;
+          render();
+        }, 1500);
       } catch (err) {
         state.loading = false;
         state.error = err.message;
@@ -551,12 +556,17 @@
                 <p style="color:${c.t2};">${t('s2Sub')} <strong style="color:${c.t1};">${escapeAttr(state.email)}</strong></p>
               </div>
 
-              ${state.error ? `<div class="error-banner" style="background:${c.rBg};color:${c.rT};">${state.error}</div>` : ''}
+              ${state.otpSuccess ? `
+                <div style="display:flex;align-items:center;gap:12px;padding:16px;border-radius:12px;background:${c.greenBg};color:${c.green};margin-bottom:16px;">
+                  <div style="width:20px;height:20px;flex-shrink:0;">${icons.Check}</div>
+                  <span style="font-size:15px;font-weight:600;">${t('verifySuccess')}</span>
+                </div>
+              ` : state.error ? `<div class="error-banner" style="background:${c.rBg};color:${c.rT};">${state.error}</div>` : ''}
 
-              <div class="form-group">
+              <div class="form-group" style="${state.otpSuccess ? 'opacity:0.4;pointer-events:none;' : ''}">
                 <label class="form-label" style="color:${c.t1};">${t('codeLabel')}</label>
                 <input type="text" inputmode="numeric" maxlength="6" class="form-input otp-input no-icon"
-                  style="background:${c.input};border-color:${state.error ? c.red : c.inputBrd};color:${c.t1};"
+                  style="background:${c.input};border-color:${state.error ? c.red : state.otpSuccess ? c.green : c.inputBrd};color:${c.t1};"
                   placeholder="${t('codePlaceholder')}"
                   value="${escapeAttr(state.otpInput)}"
                   oninput="state.otpInput=this.value.replace(/\\D/g,'');state.error='';if(this.value.length===6)handleVerifyOtp()"
@@ -564,7 +574,7 @@
               </div>
 
               <button class="primary-btn" style="background:${c.red};box-shadow:0 4px 12px rgba(216,32,24,0.3);"
-                onclick="handleVerifyOtp()" ${state.loading || state.otpInput.length !== 6 ? 'disabled' : ''}>
+                onclick="handleVerifyOtp()" ${state.loading || state.otpSuccess || state.otpInput.length !== 6 ? 'disabled' : ''}>
                 ${state.loading ? `<div class="spinner"></div>${t('verifying')}` : `${t('verify')} ${icons.ArrowRight}`}
               </button>
 
