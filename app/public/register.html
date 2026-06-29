@@ -154,16 +154,15 @@
         scanBtn: 'Scan ID Card',
         scanDesc: 'Or upload a photo of your ID',
         scanning: 'Scanning...',
-        scanOk: 'ID scanned — fields filled below. You can edit them.',
-        scanFail: 'Could not read the ID. Please fill in your details manually.',
+        scanOk: 'ID scanned successfully. Your details have been locked.',
+        scanFail: 'Could not read the ID. Please try again with a clearer photo.',
+        scanRequired: 'Scan your ID card to fill this field',
+        scanFirst: 'Please scan your ID card to continue.',
         nameArLabel: 'Full Name (Arabic)',
-        nameArPlaceholder: 'الاسم الكامل كما في الهوية',
         nameEnLabel: 'Full Name (English)',
         nameEnPlaceholder: 'e.g. Mohammad Ahmad Khalil',
         idLabel: 'Student File Number',
-        idPlaceholder: 'e.g. 202303824',
         deptLabel: 'Department',
-        deptPlaceholder: 'e.g. Computer Science',
         continueBtn: 'Continue',
         // Step 4
         s4Title: 'Set Your Password',
@@ -213,16 +212,15 @@
         scanBtn: 'مسح بطاقة الهوية',
         scanDesc: 'أو قم بتحميل صورة من هويتك',
         scanning: 'جارٍ المسح...',
-        scanOk: 'تم مسح الهوية — تم ملء الحقول أدناه. يمكنك تعديلها.',
-        scanFail: 'تعذر قراءة الهوية. يرجى ملء بياناتك يدويًا.',
+        scanOk: 'تم مسح الهوية بنجاح. تم قفل بياناتك.',
+        scanFail: 'تعذر قراءة الهوية. يرجى المحاولة مجددًا بصورة أوضح.',
+        scanRequired: 'امسح بطاقتك لملء هذا الحقل',
+        scanFirst: 'يرجى مسح بطاقة هويتك للمتابعة.',
         nameArLabel: 'الاسم الكامل (بالعربية)',
-        nameArPlaceholder: 'الاسم الكامل كما في الهوية',
         nameEnLabel: 'الاسم الكامل (بالإنجليزية)',
         nameEnPlaceholder: 'مثال: Mohammad Ahmad Khalil',
         idLabel: 'رقم الملف الجامعي',
-        idPlaceholder: 'مثال: 202303824',
         deptLabel: 'القسم',
-        deptPlaceholder: 'مثال: علم الحاسوب',
         continueBtn: 'متابعة',
         s4Title: 'كلمة المرور',
         s4Sub: 'أنشئ كلمة مرور آمنة لحماية حسابك.',
@@ -403,10 +401,12 @@
 
     function handleContinueToPassword() {
       state.error = '';
-      if (!state.nameAr.trim()) { state.error = t('nameArLabel') + ' is required.'; render(); return; }
+      if (!state.scanned || !state.nameAr.trim() || !state.universityId.trim()) {
+        state.error = t('scanFirst');
+        render();
+        return;
+      }
       if (!state.nameEn.trim()) { state.error = t('nameEnLabel') + ' is required.'; render(); return; }
-      if (!state.universityId.trim()) { state.error = t('idLabel') + ' is required.'; render(); return; }
-      if (!state.department.trim()) { state.error = t('deptLabel') + ' is required.'; render(); return; }
       state.step = 4;
       render();
     }
@@ -618,12 +618,12 @@
 
               <div class="form-group">
                 <label class="form-label" style="color:${c.t1};">${t('nameArLabel')}</label>
-                <input type="text" class="form-input no-icon"
-                  style="background:${c.input};border-color:${c.inputBrd};color:${c.t1};"
-                  placeholder="${t('nameArPlaceholder')}"
-                  value="${escapeAttr(state.nameAr)}"
-                  oninput="state.nameAr=this.value;state.error=''"
-                  dir="rtl">
+                <div style="position:relative;">
+                  <div class="form-input no-icon" style="background:${state.scanned && state.nameAr ? c.input : c.inputBrd};border-color:${c.inputBrd};color:${state.scanned && state.nameAr ? c.t1 : c.t3};display:flex;align-items:center;justify-content:space-between;cursor:default;user-select:none;" dir="rtl">
+                    <span>${state.scanned && state.nameAr ? escapeAttr(state.nameAr) : t('scanRequired')}</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-inline-start:8px;opacity:0.5;"><rect width="11" height="11" x="11" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+                  </div>
+                </div>
               </div>
 
               <div class="form-group">
@@ -639,20 +639,17 @@
               <div class="form-row">
                 <div class="form-group">
                   <label class="form-label" style="color:${c.t1};">${t('idLabel')}</label>
-                  <input type="text" class="form-input no-icon"
-                    style="background:${c.input};border-color:${c.inputBrd};color:${c.t1};"
-                    placeholder="${t('idPlaceholder')}"
-                    value="${escapeAttr(state.universityId)}"
-                    oninput="state.universityId=this.value;state.error=''"
-                    dir="ltr">
+                  <div class="form-input no-icon" style="background:${state.scanned && state.universityId ? c.input : c.inputBrd};border-color:${c.inputBrd};color:${state.scanned && state.universityId ? c.t1 : c.t3};display:flex;align-items:center;justify-content:space-between;cursor:default;user-select:none;" dir="ltr">
+                    <span>${state.scanned && state.universityId ? escapeAttr(state.universityId) : t('scanRequired')}</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-inline-start:8px;opacity:0.5;"><rect width="11" height="11" x="11" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+                  </div>
                 </div>
                 <div class="form-group">
                   <label class="form-label" style="color:${c.t1};">${t('deptLabel')}</label>
-                  <input type="text" class="form-input no-icon"
-                    style="background:${c.input};border-color:${c.inputBrd};color:${c.t1};"
-                    placeholder="${t('deptPlaceholder')}"
-                    value="${escapeAttr(state.department)}"
-                    oninput="state.department=this.value;state.error=''">
+                  <div class="form-input no-icon" style="background:${state.scanned && state.department ? c.input : c.inputBrd};border-color:${c.inputBrd};color:${state.scanned && state.department ? c.t1 : c.t3};display:flex;align-items:center;justify-content:space-between;cursor:default;user-select:none;">
+                    <span>${state.scanned && state.department ? escapeAttr(state.department) : t('scanRequired')}</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-inline-start:8px;opacity:0.5;"><rect width="11" height="11" x="11" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+                  </div>
                 </div>
               </div>
 

@@ -97,6 +97,22 @@ def extract_fields(raw_text):
                 department = clean_arabic(ln.replace(":", " "))
                 break
 
+    # Resolve partial reads against known departments.
+    # Tesseract may only read the first word (e.g. "علم" instead of
+    # "علم البيانات").  Match partial text to the full name.
+    if department:
+        known_departments = [
+            "علم البيانات",
+            "الإعلان والاتصال التسويقي",
+            "صحافة وعلوم الإعلام",
+            "علاقات عامة واتصال المؤسسات",
+            "إدارة المعلومات",
+        ]
+        for full_name in known_departments:
+            if department in full_name and department != full_name:
+                department = full_name
+                break
+
     # Split full name into first / father's / family parts
     first_name = ""
     fathers_name = ""
