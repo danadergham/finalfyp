@@ -1,8 +1,10 @@
 import { Router } from 'express';
-import { verifyLogin } from '../services/auth.service.js';
+import { verifyLogin, findUserByEmail, registerStudent } from '../services/auth.service.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { httpError } from '../utils/httpError.js';
 import { requireEmail, requireString } from '../utils/validation.js';
+import { generateOtp, storeOtp, verifyOtp, consumeVerifiedToken } from '../utils/otpStore.js';
+import { sendOtpEmail } from '../services/email.service.js';
 
 export const authRouter = Router();
 
@@ -98,3 +100,74 @@ authRouter.post('/logout', (req, res, next) => {
     res.json({ ok: true });
   });
 });
+
+// ── Registration ──────────────────────────────────────────────────────────────
+
+const otpRequestLog = new Map();
+const otpRequestLimit = 3;
+const otpRequestWindowMs = 15 * 60 * 1000;
+
+function checkOtpRequestRate(email) {
+  const key = email.toLowerCase();
+  const entry = otpRequestLog.get(key);
+  const now = Date.now();
+  if (entry && entry.expiresAt > now && entry.count >= otpRequestLimit) {
+    throw httpError(429, 'TOO_MANY_OTP_REQUESTS', 'Too many code requests. Please wait before trying again.');
+  }
+  if (!entry || entry.expiresAt <= now) {
+    otpRequestLog.set(key, { count: 1, expiresAt: now + otpRequestWindowMs });
+  } else {
+    entry.count++;
+  }
+}
+
+authRouter.post('/register/send-otp', asyncHandler(async (req, res) => {
+  const email = requireEmail(req.body.email, 'email');
+
+  checkOtpRequestRate(email);
+
+  if (findUserByEmail(email)) {
+    throw httpError(409, 'EMAIL_TAKEN', 'An account with this email already exists.');
+  }
+
+  const otp = generateOtp();
+  storeOtp(email, otp);
+  await sendOtpEmail(email, otp);
+
+  res.json({ ok: true });
+}));
+
+authRouter.post('/register/verify-otp', asyncHandler(async (req, res) => {
+  const email = requireEmail(req.body.email, 'email');
+  const otp = requireString(req.body.otp, 'otp', { min: 6, max: 6 });
+
+  const result = verifyOtp(email, otp);
+  if (!result.ok) {
+    const messages = {
+      EXPIRED: 'Verification code has expired. Please request a new one.',
+      TOO_MANY_ATTEMPTS: 'Too many incorrect attempts. Please request a new code.',
+      NOT_FOUND: 'No verification code found for this email. Please request a new one.',
+      INVALID: 'Invalid verification code.',
+    };
+    throw httpError(400, result.reason, messages[result.reason] || 'Invalid code.');
+  }
+
+  res.json({ ok: true, token: result.token });
+}));
+
+authRouter.post('/register/complete', asyncHandler(async (req, res) => {
+  const email = requireEmail(req.body.email, 'email');
+  const token = requireString(req.body.token, 'token', { max: 200 });
+  const nameAr = requireString(req.body.nameAr, 'nameAr', { max: 255 });
+  const nameEn = requireString(req.body.nameEn, 'nameEn', { max: 255 });
+  const universityId = requireString(req.body.universityId, 'universityId', { max: 50 });
+  const department = requireString(req.body.department, 'department', { max: 100 });
+  const password = requireString(req.body.password, 'password', { min: 8, max: 255 });
+
+  if (!consumeVerifiedToken(email, token)) {
+    throw httpError(400, 'INVALID_TOKEN', 'Registration session expired. Please start again.');
+  }
+
+  const user = registerStudent({ email, nameAr, nameEn, universityId, department, password });
+  res.status(201).json({ user });
+}));

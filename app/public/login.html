@@ -470,6 +470,92 @@
     @keyframes spin {
       to { transform: rotate(360deg); }
     }
+
+    /* Scan ID button */
+    .scan-btn {
+      width: 100%;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 2px dashed;
+      font-family: 'Cairo', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s;
+      background: transparent;
+    }
+
+    .scan-btn:hover {
+      transform: translateY(-1px);
+    }
+
+    /* Scan modal */
+    .scan-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(4px);
+    }
+
+    .scan-modal {
+      width: 460px;
+      max-width: calc(100vw - 32px);
+      border-radius: 16px;
+      padding: 28px;
+      max-height: calc(100vh - 40px);
+      overflow-y: auto;
+    }
+
+    .scan-drop-zone {
+      border: 2px dashed;
+      border-radius: 12px;
+      padding: 36px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: block;
+    }
+
+    .scan-drop-zone:hover {
+      transform: translateY(-1px);
+    }
+
+    .scan-result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .scan-field {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid;
+    }
+
+    .scan-field-label {
+      font-size: 11px;
+      font-weight: 600;
+      margin-bottom: 3px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      opacity: 0.65;
+    }
+
+    .scan-field-value {
+      font-size: 14px;
+      font-weight: 600;
+      direction: rtl;
+      text-align: right;
+    }
   </style>
 </head>
 <body>
@@ -492,6 +578,10 @@
       CalendarCheck: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/><path d="m9 16 2 2 4-4"/></svg>',
       Users: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
       BarChart: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="20" y2="10"/><line x1="18" x2="18" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="16"/></svg>',
+      Camera: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>',
+      ScanLine: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="3" x2="21" y1="12" y2="12"/></svg>',
+      X: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>',
+      Check: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
     };
 
     // Translations
@@ -513,17 +603,31 @@
         administrator: "Administrator",
         roleNote: "Demo account selector — access is verified by the server.",
         emailLabel: "University Email",
-        emailPlaceholder: "student@lu.edu.lb",
+        emailPlaceholder: "you@example.com",
         passwordLabel: "Password",
         passwordPlaceholder: "Enter your password",
         rememberMe: "Remember me",
         forgotPassword: "Forgot password?",
         signIn: "Sign In",
         signingIn: "Signing in...",
-        emailError: "Please enter a valid university email (@lu.edu.lb)",
+        emailError: "Please enter a valid email address",
         passwordError: "Password is required",
         noAccount: "Don't have an account?",
-        contactAdmin: "Contact administrator",
+        contactAdmin: "Sign up",
+        scanId: "Scan ID Card",
+        scanIdDesc: "Upload your student ID to auto-fill information",
+        scanning: "Scanning...",
+        scanSuccess: "ID scanned successfully!",
+        scanError: "Failed to scan ID card",
+        uploadImage: "Upload ID Card Image",
+        extractedInfo: "Extracted Information",
+        studentName: "Student Name",
+        firstName: "First Name",
+        fathersName: "Father's Name",
+        familyName: "Family Name",
+        fileNumber: "File Number",
+        department: "Department",
+        closeBtn: "Close",
       },
       ar: {
         appName: "جدولة الجامعة",
@@ -542,17 +646,31 @@
         administrator: "مسؤول",
         roleNote: "محدد حساب تجريبي — يتم التحقق من الوصول بواسطة الخادم.",
         emailLabel: "البريد الجامعي",
-        emailPlaceholder: "student@lu.edu.lb",
+        emailPlaceholder: "example@gmail.com",
         passwordLabel: "كلمة المرور",
         passwordPlaceholder: "أدخل كلمة المرور",
         rememberMe: "تذكرني",
         forgotPassword: "نسيت كلمة المرور؟",
         signIn: "تسجيل الدخول",
         signingIn: "جارٍ تسجيل الدخول...",
-        emailError: "الرجاء إدخال بريد جامعي صحيح (@lu.edu.lb)",
+        emailError: "الرجاء إدخال بريد إلكتروني صحيح",
         passwordError: "كلمة المرور مطلوبة",
         noAccount: "ليس لديك حساب؟",
-        contactAdmin: "اتصل بالمسؤول",
+        contactAdmin: "إنشاء حساب",
+        scanId: "مسح بطاقة الهوية",
+        scanIdDesc: "قم بتحميل بطاقة الطالب الخاصة بك لملء المعلومات تلقائيًا",
+        scanning: "جارٍ المسح...",
+        scanSuccess: "تم مسح الهوية بنجاح!",
+        scanError: "فشل مسح بطاقة الهوية",
+        uploadImage: "تحميل صورة بطاقة الهوية",
+        extractedInfo: "المعلومات المستخرجة",
+        studentName: "اسم الطالب",
+        firstName: "الاسم الأول",
+        fathersName: "اسم الأب",
+        familyName: "اسم العائلة",
+        fileNumber: "رقم الملف",
+        department: "القسم",
+        closeBtn: "إغلاق",
       }
     };
 
@@ -568,6 +686,11 @@
       loading: false,
       emailError: false,
       passwordError: false,
+      showScanModal: false,
+      scanning: false,
+      scanSuccess: false,
+      scanError: false,
+      extractedData: null,
     };
 
     const demoEmails = {
@@ -611,9 +734,7 @@
     }
 
     function validateEmail(email) {
-      // University email validation - must end with @lu.edu.lb
-      const emailRegex = /^[a-zA-Z0-9._-]+@lu\.edu\.lb$/;
-      return emailRegex.test(email);
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
     }
 
     function handleLogin(e) {
@@ -723,6 +844,53 @@
       render();
     }
 
+    function openScanModal() {
+      state.showScanModal = true;
+      state.scanning = false;
+      state.scanSuccess = false;
+      state.scanError = false;
+      state.extractedData = null;
+      render();
+    }
+
+    function closeScanModal() {
+      state.showScanModal = false;
+      state.scanning = false;
+      state.scanSuccess = false;
+      state.scanError = false;
+      state.extractedData = null;
+      render();
+    }
+
+    function handleIdScan(file) {
+      if (!file) return;
+      state.scanning = true;
+      state.scanSuccess = false;
+      state.scanError = false;
+      render();
+
+      const fd = new FormData();
+      fd.append('idCard', file);
+
+      fetch('/api/ocr/extract-id', { method: 'POST', body: fd })
+        .then(async res => {
+          const data = await res.json();
+          if (!res.ok || !data.success) throw new Error(data.error?.message || t('scanError'));
+          return data.data;
+        })
+        .then(data => {
+          state.scanning = false;
+          state.scanSuccess = true;
+          state.extractedData = data;
+          render();
+        })
+        .catch(() => {
+          state.scanning = false;
+          state.scanError = true;
+          render();
+        });
+    }
+
     function render() {
       const c = getColors();
       const rtl = state.lang === 'ar';
@@ -821,6 +989,20 @@
               </div>
               <p class="role-note" style="color: ${c.t2};">${t('roleNote')}</p>
 
+              ${state.role === 'student' ? `
+              <div style="margin-bottom: 20px;">
+                <button type="button" class="scan-btn"
+                  style="border-color: ${c.brd}; color: ${c.t2};"
+                  onmouseenter="this.style.borderColor='${c.red}';this.style.color='${c.red}'"
+                  onmouseleave="this.style.borderColor='${c.brd}';this.style.color='${c.t2}'"
+                  onclick="openScanModal()">
+                  <div style="width:18px;height:18px;flex-shrink:0;">${icons.Camera}</div>
+                  ${t('scanId')}
+                </button>
+                <p style="font-size:11px;color:${c.t3};text-align:center;margin-top:6px;">${t('scanIdDesc')}</p>
+              </div>
+              ` : ''}
+
               <!-- Email Input -->
               <div class="form-group">
                 <label class="form-label" style="color: ${c.t1};">${t('emailLabel')}</label>
@@ -902,11 +1084,89 @@
 
               <!-- Footer -->
               <div class="login-footer" style="color: ${c.t2};">
-                <a href="#" style="color: ${c.red};">${t('contactAdmin')}</a>
+                ${t('noAccount')} <a href="/register.html" style="color: ${c.red};">${t('contactAdmin')}</a>
               </div>
             </form>
           </div>
         </div>
+
+        ${state.showScanModal ? `
+        <div class="scan-overlay" onclick="closeScanModal()">
+          <div class="scan-modal" style="background:${c.card};box-shadow:0 24px 60px rgba(0,0,0,0.3);" onclick="event.stopPropagation()">
+
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+              <h2 style="font-size:18px;font-weight:700;color:${c.t1};">${t('scanId')}</h2>
+              <button type="button" onclick="closeScanModal()" style="width:32px;height:32px;border-radius:50%;border:none;background:${c.bg};color:${c.t3};cursor:pointer;display:flex;align-items:center;justify-content:center;">
+                <div style="width:16px;height:16px;">${icons.X}</div>
+              </button>
+            </div>
+
+            ${state.scanning ? `
+              <div style="text-align:center;padding:48px 0;">
+                <div style="width:44px;height:44px;border:3px solid rgba(216,32,24,0.15);border-top-color:#D82018;border-radius:50%;animation:spin 0.6s linear infinite;margin:0 auto 16px;"></div>
+                <p style="font-size:14px;color:${c.t2};font-weight:500;">${t('scanning')}</p>
+              </div>
+            ` : state.scanSuccess && state.extractedData ? `
+              <div>
+                <div style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:10px;background:${c.rBg};margin-bottom:16px;">
+                  <div style="width:18px;height:18px;color:${c.rT};flex-shrink:0;">${icons.Check}</div>
+                  <span style="font-size:13px;font-weight:600;color:${c.rT};">${t('scanSuccess')}</span>
+                </div>
+                <p style="font-size:11px;font-weight:700;color:${c.t2};margin-bottom:2px;text-transform:uppercase;letter-spacing:0.06em;">${t('extractedInfo')}</p>
+                <div class="scan-result-grid">
+                  <div class="scan-field" style="border-color:${c.brd};background:${c.bg};grid-column:1/-1;">
+                    <div class="scan-field-label" style="color:${c.t2};">${t('studentName')}</div>
+                    <div class="scan-field-value" style="color:${c.t1};">${state.extractedData.name || '—'}</div>
+                  </div>
+                  <div class="scan-field" style="border-color:${c.brd};background:${c.bg};">
+                    <div class="scan-field-label" style="color:${c.t2};">${t('firstName')}</div>
+                    <div class="scan-field-value" style="color:${c.t1};">${state.extractedData.first_name || '—'}</div>
+                  </div>
+                  <div class="scan-field" style="border-color:${c.brd};background:${c.bg};">
+                    <div class="scan-field-label" style="color:${c.t2};">${t('fathersName')}</div>
+                    <div class="scan-field-value" style="color:${c.t1};">${state.extractedData.fathers_name || '—'}</div>
+                  </div>
+                  <div class="scan-field" style="border-color:${c.brd};background:${c.bg};">
+                    <div class="scan-field-label" style="color:${c.t2};">${t('familyName')}</div>
+                    <div class="scan-field-value" style="color:${c.t1};">${state.extractedData.family_name || '—'}</div>
+                  </div>
+                  <div class="scan-field" style="border-color:${c.brd};background:${c.bg};">
+                    <div class="scan-field-label" style="color:${c.t2};">${t('fileNumber')}</div>
+                    <div class="scan-field-value" style="color:${c.t1};direction:ltr;text-align:left;">${state.extractedData.file_number || '—'}</div>
+                  </div>
+                  <div class="scan-field" style="border-color:${c.brd};background:${c.bg};grid-column:1/-1;">
+                    <div class="scan-field-label" style="color:${c.t2};">${t('department')}</div>
+                    <div class="scan-field-value" style="color:${c.t1};">${state.extractedData.department || '—'}</div>
+                  </div>
+                </div>
+                <button type="button" onclick="closeScanModal()" style="width:100%;margin-top:18px;padding:12px;border-radius:10px;background:#D82018;border:none;color:#fff;font-family:'Cairo',sans-serif;font-size:14px;font-weight:700;cursor:pointer;">
+                  ${t('closeBtn')}
+                </button>
+              </div>
+            ` : state.scanError ? `
+              <div style="text-align:center;padding:24px 0;">
+                <div style="width:52px;height:52px;border-radius:50%;background:${c.rBg};display:flex;align-items:center;justify-content:center;margin:0 auto 14px;color:${c.rT};">${icons.X}</div>
+                <p style="font-size:15px;font-weight:600;color:${c.t1};margin-bottom:6px;">${t('scanError')}</p>
+                <p style="font-size:13px;color:${c.t2};margin-bottom:20px;">${state.lang === 'ar' ? 'تأكد من أن الصورة واضحة وتظهر البطاقة كاملة.' : 'Make sure the image is clear and shows the full ID card.'}</p>
+                <button type="button" onclick="openScanModal()" style="padding:10px 28px;border-radius:10px;background:#D82018;border:none;color:#fff;font-family:'Cairo',sans-serif;font-size:14px;font-weight:600;cursor:pointer;">
+                  ${state.lang === 'ar' ? 'حاول مجدداً' : 'Try Again'}
+                </button>
+              </div>
+            ` : `
+              <label class="scan-drop-zone" style="border-color:${c.brd};background:${c.bg};"
+                ondragover="event.preventDefault();this.style.borderColor='#D82018'"
+                ondragleave="this.style.borderColor='${c.brd}'"
+                ondrop="event.preventDefault();this.style.borderColor='${c.brd}';handleIdScan(event.dataTransfer.files[0])">
+                <input type="file" accept="image/png,image/jpeg,image/jpg,image/bmp,image/webp,image/tiff" style="display:none;" onchange="handleIdScan(this.files[0])">
+                <div style="width:52px;height:52px;border-radius:14px;background:${c.rBg};display:flex;align-items:center;justify-content:center;margin:0 auto 14px;color:${c.rT};">${icons.ScanLine}</div>
+                <p style="font-size:14px;font-weight:600;color:${c.t1};margin-bottom:6px;">${t('uploadImage')}</p>
+                <p style="font-size:12px;color:${c.t3};">PNG, JPG, BMP, WEBP — max 10 MB</p>
+              </label>
+            `}
+
+          </div>
+        </div>
+        ` : ''}
       `;
     }
 

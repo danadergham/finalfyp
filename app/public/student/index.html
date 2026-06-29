@@ -1562,6 +1562,14 @@
       return tr[state.lang]?.[key] || tr.en[key] || key;
     }
 
+    function getStudentName() {
+      const u = window.currentUser;
+      if (!u) return t('studentName');
+      return state.lang === 'ar'
+        ? (u.nameAr || u.nameEn || t('studentName'))
+        : (u.nameEn || u.nameAr || t('studentName'));
+    }
+
     function gc(id) {
       return COURSES.find(c => c.id === id);
     }
@@ -1853,7 +1861,7 @@
           <div class="stats-row">
             <div class="welcome-text" style="color: ${c.t2};">
               <span class="welcome-label" style="color: ${c.t3};">${t('welcome')}</span>
-              <span class="welcome-name" style="color: ${c.t1};">${t('studentName')}</span>
+              <span class="welcome-name" style="color: ${c.t1};">${esc(getStudentName())}</span>
             </div>
             ${[
               {v:"14/18", l:t('credits'), icon:"BookOpen"},
@@ -2419,7 +2427,7 @@
               </button>
               <div class="user-profile" style="border: 2px solid ${c.brd};">
                 <div class="user-avatar" style="background: ${c.red};">${rtl ? 'أح' : 'AH'}</div>
-                <span class="user-name" style="color: ${c.t1};">${t('studentName')}</span>
+                <span class="user-name" style="color: ${c.t1};">${esc(getStudentName())}</span>
               </div>
             </div>
           </div>

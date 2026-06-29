@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LU Scheduler - Create Account</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Cairo', sans-serif; overflow: hidden; width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; }
+    .container { width: 100%; height: 100vh; display: flex; position: relative; }
+
+    /* Hero */
+    .hero-section { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px; position: relative; overflow: hidden; }
+    .hero-pattern { position: absolute; inset: 0; opacity: 0.05; background-image: linear-gradient(45deg,currentColor 25%,transparent 25%),linear-gradient(-45deg,currentColor 25%,transparent 25%),linear-gradient(45deg,transparent 75%,currentColor 75%),linear-gradient(-45deg,transparent 75%,currentColor 75%); background-size: 60px 60px; background-position: 0 0,0 30px,30px -30px,-30px 0; }
+    .hero-content { position: relative; z-index: 1; text-align: center; max-width: 480px; }
+    .logo-large { width: 100px; height: 100px; border-radius: 24px; display: flex; align-items: center; justify-content: center; font-size: 42px; font-weight: 700; margin: 0 auto 24px; color: #fff; box-shadow: 0 20px 60px rgba(216,32,24,0.3); }
+    .hero-title { font-size: 42px; font-weight: 700; margin-bottom: 12px; line-height: 1.2; }
+    .hero-subtitle { font-size: 18px; opacity: 0.7; line-height: 1.6; }
+    .hero-features { margin-top: 48px; display: flex; flex-direction: column; gap: 20px; text-align: left; }
+    .feature-item { display: flex; align-items: center; gap: 16px; padding: 16px; border-radius: 12px; transition: transform 0.2s; }
+    .feature-item:hover { transform: translateX(8px); }
+    .feature-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .feature-text h3 { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+    .feature-text p { font-size: 13px; opacity: 0.7; }
+
+    /* Register panel */
+    .register-section { width: 520px; display: flex; flex-direction: column; padding: 40px; position: relative; overflow-y: auto; }
+    .controls { display: flex; gap: 8px; margin-bottom: 32px; justify-content: flex-end; }
+    .control-btn { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; border: none; transition: all 0.2s; }
+    .control-btn:hover { transform: scale(1.1); }
+    .register-form-wrapper { flex: 1; display: flex; flex-direction: column; justify-content: center; max-width: 440px; margin: 0 auto; width: 100%; }
+
+    /* Step indicator */
+    .step-indicator { display: flex; align-items: center; margin-bottom: 32px; }
+    .step-dot { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; transition: all 0.3s; }
+    .step-dot svg { width: 14px; height: 14px; }
+    .step-line { flex: 1; height: 2px; transition: background 0.3s; }
+    .step-label { font-size: 11px; font-weight: 600; text-align: center; margin-top: 4px; }
+
+    /* Form */
+    .step-header { margin-bottom: 24px; }
+    .step-header h1 { font-size: 28px; font-weight: 700; margin-bottom: 6px; }
+    .step-header p { font-size: 14px; opacity: 0.7; line-height: 1.5; }
+    .form-group { margin-bottom: 18px; }
+    .form-label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+    .input-wrapper { position: relative; }
+    .input-icon { position: absolute; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; }
+    .input-icon.left { left: 14px; }
+    .input-icon.right { right: 14px; cursor: pointer; border: 0; background: transparent; padding: 0; font: inherit; }
+    .form-input { width: 100%; padding: 12px 14px 12px 44px; border-radius: 10px; border: 2px solid; font-size: 14px; font-family: 'Cairo', sans-serif; outline: none; transition: all 0.2s; }
+    .form-input:focus { transform: translateY(-1px); }
+    .form-input.no-icon { padding-left: 14px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .otp-input { font-size: 24px; font-weight: 700; letter-spacing: 8px; text-align: center; padding: 16px 14px; }
+    .error-banner { font-size: 13px; padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; line-height: 1.4; }
+
+    /* Scan inline */
+    .scan-inline-btn { width: 100%; padding: 10px 16px; border-radius: 10px; border: 2px dashed; font-family: 'Cairo', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s; background: transparent; margin-bottom: 6px; }
+    .scan-inline-btn:hover { transform: translateY(-1px); }
+    .scan-success-bar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; font-size: 13px; font-weight: 600; }
+    .scan-error-bar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; font-size: 13px; }
+
+    /* Password requirements */
+    .pw-requirements { list-style: none; margin: -6px 0 16px; display: flex; flex-direction: column; gap: 4px; }
+    .pw-requirements li { font-size: 12px; display: flex; align-items: center; gap: 6px; opacity: 0.5; transition: opacity 0.2s; }
+    .pw-requirements li.met { opacity: 1; }
+    .pw-requirements li::before { content: '○'; font-size: 10px; }
+    .pw-requirements li.met::before { content: '●'; }
+
+    /* Buttons */
+    .primary-btn { width: 100%; padding: 14px 24px; border-radius: 10px; border: none; font-size: 15px; font-weight: 700; font-family: 'Cairo', sans-serif; cursor: pointer; color: #fff; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s; }
+    .primary-btn:hover:not(:disabled) { transform: translateY(-2px); }
+    .primary-btn:active { transform: translateY(0); }
+    .primary-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+    .ghost-btn { width: 100%; padding: 10px 24px; border-radius: 10px; font-size: 13px; font-weight: 600; font-family: 'Cairo', sans-serif; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s; margin-top: 10px; background: transparent; border: 2px solid; }
+    .ghost-btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .ghost-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; }
+
+    /* Footer */
+    .form-footer { margin-top: 20px; text-align: center; font-size: 13px; }
+    .form-footer a { font-weight: 600; text-decoration: none; transition: opacity 0.2s; }
+    .form-footer a:hover { opacity: 0.7; }
+
+    /* Success */
+    .success-icon { width: 72px; height: 72px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; }
+    .success-icon svg { width: 36px; height: 36px; }
+
+    /* Spinner */
+    .spinner { width: 20px; height: 20px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 0.6s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 968px) {
+      .hero-section { display: none; }
+      .register-section { width: 100%; max-width: 540px; margin: 0 auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container" id="app"></div>
+
+  <script>
+    const icons = {
+      Sun: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>',
+      Moon: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
+      Globe: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" x2="22" y1="12" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
+      Mail: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>',
+      Lock: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+      Eye: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
+      EyeOff: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>',
+      ArrowRight: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>',
+      ArrowLeft: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>',
+      Check: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+      X: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>',
+      Camera: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>',
+      ScanLine: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="3" x2="21" y1="12" y2="12"/></svg>',
+      UserPlus: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>',
+      CalendarCheck: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/><path d="m9 16 2 2 4-4"/></svg>',
+      BarChart: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="20" y2="10"/><line x1="18" x2="18" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="16"/></svg>',
+      Users: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    };
+
+    const tr = {
+      en: {
+        heroTitle: 'Join LU Scheduler',
+        heroSubtitle: 'Create your student account to access schedules, courses, and more.',
+        appName: 'LUScheduler',
+        stepEmail: 'Email',
+        stepVerify: 'Verify',
+        stepIdentity: 'Identity',
+        stepPassword: 'Password',
+        // Step 1
+        s1Title: 'Create Account',
+        s1Sub: 'Enter your email — a verification code will be sent to it.',
+        emailLabel: 'Your Email',
+        emailPlaceholder: 'you@example.com',
+        sendCode: 'Send Verification Code',
+        sending: 'Sending...',
+        // Step 2
+        s2Title: 'Check Your Email',
+        s2Sub: 'We sent a 6-digit code to',
+        codeLabel: 'Verification Code',
+        codePlaceholder: '000000',
+        verify: 'Verify',
+        verifying: 'Verifying...',
+        resendIn: 'Resend in',
+        resend: 'Resend code',
+        wrongEmail: 'Wrong email?',
+        // Step 3
+        s3Title: 'Your Identity',
+        s3Sub: 'Scan your university ID card to auto-fill your details.',
+        scanBtn: 'Scan ID Card',
+        scanDesc: 'Or upload a photo of your ID',
+        scanning: 'Scanning...',
+        scanOk: 'ID scanned — fields filled below. You can edit them.',
+        scanFail: 'Could not read the ID. Please fill in your details manually.',
+        nameArLabel: 'Full Name (Arabic)',
+        nameArPlaceholder: 'الاسم الكامل كما في الهوية',
+        nameEnLabel: 'Full Name (English)',
+        nameEnPlaceholder: 'e.g. Mohammad Ahmad Khalil',
+        idLabel: 'Student File Number',
+        idPlaceholder: 'e.g. 202303824',
+        deptLabel: 'Department',
+        deptPlaceholder: 'e.g. Computer Science',
+        continueBtn: 'Continue',
+        // Step 4
+        s4Title: 'Set Your Password',
+        s4Sub: 'Create a secure password to protect your account.',
+        passwordLabel: 'Password',
+        passwordPlaceholder: 'At least 8 characters',
+        confirmLabel: 'Confirm Password',
+        confirmPlaceholder: 'Repeat your password',
+        pw8chars: 'At least 8 characters',
+        pwMatch: 'Passwords match',
+        createBtn: 'Create Account',
+        creating: 'Creating account...',
+        // Step 5
+        s5Title: 'Welcome!',
+        s5Sub: 'Your account has been created successfully.',
+        s5Btn: 'Sign In Now',
+        // Footer
+        haveAccount: 'Already have an account?',
+        signIn: 'Sign in',
+        back: 'Back',
+      },
+      ar: {
+        heroTitle: 'انضم إلى نظام الجدولة',
+        heroSubtitle: 'أنشئ حسابك الطلابي للوصول إلى الجداول والمواد وأكثر.',
+        appName: 'جدولة الجامعة',
+        stepEmail: 'البريد',
+        stepVerify: 'التحقق',
+        stepIdentity: 'الهوية',
+        stepPassword: 'كلمة المرور',
+        s1Title: 'إنشاء حساب',
+        s1Sub: 'أدخل بريدك الإلكتروني — سيُرسل إليه رمز التحقق.',
+        emailLabel: 'بريدك الإلكتروني',
+        emailPlaceholder: 'example@gmail.com',
+        sendCode: 'إرسال رمز التحقق',
+        sending: 'جارٍ الإرسال...',
+        s2Title: 'تحقق من بريدك',
+        s2Sub: 'أرسلنا رمزًا مكونًا من 6 أرقام إلى',
+        codeLabel: 'رمز التحقق',
+        codePlaceholder: '000000',
+        verify: 'تحقق',
+        verifying: 'جارٍ التحقق...',
+        resendIn: 'إعادة الإرسال خلال',
+        resend: 'إعادة إرسال الرمز',
+        wrongEmail: 'بريد خاطئ؟',
+        s3Title: 'هويتك',
+        s3Sub: 'امسح بطاقة هويتك الجامعية لملء بياناتك تلقائيًا.',
+        scanBtn: 'مسح بطاقة الهوية',
+        scanDesc: 'أو قم بتحميل صورة من هويتك',
+        scanning: 'جارٍ المسح...',
+        scanOk: 'تم مسح الهوية — تم ملء الحقول أدناه. يمكنك تعديلها.',
+        scanFail: 'تعذر قراءة الهوية. يرجى ملء بياناتك يدويًا.',
+        nameArLabel: 'الاسم الكامل (بالعربية)',
+        nameArPlaceholder: 'الاسم الكامل كما في الهوية',
+        nameEnLabel: 'الاسم الكامل (بالإنجليزية)',
+        nameEnPlaceholder: 'مثال: Mohammad Ahmad Khalil',
+        idLabel: 'رقم الملف الجامعي',
+        idPlaceholder: 'مثال: 202303824',
+        deptLabel: 'القسم',
+        deptPlaceholder: 'مثال: علم الحاسوب',
+        continueBtn: 'متابعة',
+        s4Title: 'كلمة المرور',
+        s4Sub: 'أنشئ كلمة مرور آمنة لحماية حسابك.',
+        passwordLabel: 'كلمة المرور',
+        passwordPlaceholder: '8 أحرف على الأقل',
+        confirmLabel: 'تأكيد كلمة المرور',
+        confirmPlaceholder: 'كرر كلمة المرور',
+        pw8chars: '8 أحرف على الأقل',
+        pwMatch: 'كلمتا المرور متطابقتان',
+        createBtn: 'إنشاء الحساب',
+        creating: 'جارٍ إنشاء الحساب...',
+        s5Title: 'مرحباً!',
+        s5Sub: 'تم إنشاء حسابك بنجاح.',
+        s5Btn: 'تسجيل الدخول الآن',
+        haveAccount: 'لديك حساب بالفعل؟',
+        signIn: 'سجّل الدخول',
+        back: 'رجوع',
+      },
+    };
+
+    let state = {
+      lang: 'en',
+      dark: false,
+      step: 1,
+      email: '',
+      otpInput: '',
+      token: '',
+      nameAr: '',
+      nameEn: '',
+      universityId: '',
+      department: '',
+      password: '',
+      confirmPassword: '',
+      showPassword: false,
+      showConfirmPassword: false,
+      loading: false,
+      error: '',
+      scanning: false,
+      scanned: false,
+      scanError: false,
+      resendCooldown: 0,
+      createdUser: null,
+    };
+
+    let resendTimer = null;
+
+    function t(key) { return tr[state.lang]?.[key] || tr.en[key] || key; }
+
+    function escapeAttr(v) {
+      return String(v ?? '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    function getColors() {
+      const dark = state.dark;
+      return {
+        bg: dark ? '#0D1017' : '#F0F1F4',
+        card: dark ? '#161B26' : '#FFFFFF',
+        brd: dark ? '#1E2433' : '#E3E5EA',
+        t1: dark ? '#F0F1F4' : '#1A1C23',
+        t2: dark ? '#8892A8' : '#5A5F72',
+        t3: dark ? '#4E5670' : '#9CA1B0',
+        red: '#D82018',
+        rBg: dark ? '#2A1215' : '#FDF2F1',
+        rT: dark ? '#F87171' : '#D82018',
+        hero: dark ? '#0F1419' : '#D82018',
+        heroT: dark ? '#F0F1F4' : '#FFFFFF',
+        input: dark ? '#1A1F2E' : '#FFFFFF',
+        inputBrd: dark ? '#252B3B' : '#E3E5EA',
+        green: dark ? '#16A34A' : '#15803D',
+        greenBg: dark ? '#052E16' : '#F0FDF4',
+      };
+    }
+
+    function toggleLang() { state.lang = state.lang === 'en' ? 'ar' : 'en'; render(); }
+    function toggleDark() { state.dark = !state.dark; render(); }
+    function toggleShowPassword() { state.showPassword = !state.showPassword; render(); }
+    function toggleShowConfirmPassword() { state.showConfirmPassword = !state.showConfirmPassword; render(); }
+
+    function startResendTimer() {
+      state.resendCooldown = 60;
+      if (resendTimer) clearInterval(resendTimer);
+      resendTimer = setInterval(() => {
+        state.resendCooldown--;
+        if (state.resendCooldown <= 0) { clearInterval(resendTimer); resendTimer = null; }
+        render();
+      }, 1000);
+    }
+
+    function triggerFilePicker() {
+      const input = document.getElementById('id-file-input');
+      if (input) input.click();
+    }
+
+    function handleIdScan(file) {
+      if (!file) return;
+      state.scanning = true;
+      state.scanned = false;
+      state.scanError = false;
+      render();
+
+      const fd = new FormData();
+      fd.append('idCard', file);
+
+      fetch('/api/ocr/extract-id', { method: 'POST', body: fd })
+        .then(async res => {
+          const data = await res.json();
+          if (!res.ok || !data.success) throw new Error();
+          return data.data;
+        })
+        .then(data => {
+          state.scanning = false;
+          state.scanned = true;
+          if (data.name) state.nameAr = data.name;
+          if (data.first_name || data.fathers_name || data.family_name) {
+            const parts = [data.first_name, data.fathers_name, data.family_name].filter(Boolean);
+            if (!state.nameEn && parts.length) state.nameEn = parts.join(' ');
+          }
+          if (data.file_number) state.universityId = data.file_number;
+          if (data.department) state.department = data.department;
+          render();
+        })
+        .catch(() => {
+          state.scanning = false;
+          state.scanError = true;
+          render();
+        });
+    }
+
+    async function handleSendOtp() {
+      if (!state.email) { state.error = t('emailLabel') + ' is required.'; render(); return; }
+      state.loading = true;
+      state.error = '';
+      render();
+
+      try {
+        const res = await fetch('/api/auth/register/send-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: state.email }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || 'Failed to send code.');
+        state.loading = false;
+        state.step = 2;
+        startResendTimer();
+        render();
+      } catch (err) {
+        state.loading = false;
+        state.error = err.message;
+        render();
+      }
+    }
+
+    async function handleVerifyOtp() {
+      if (state.otpInput.length !== 6) { state.error = 'Please enter the full 6-digit code.'; render(); return; }
+      state.loading = true;
+      state.error = '';
+      render();
+
+      try {
+        const res = await fetch('/api/auth/register/verify-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: state.email, otp: state.otpInput }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || 'Invalid code.');
+        state.loading = false;
+        state.token = data.token;
+        state.step = 3;
+        render();
+      } catch (err) {
+        state.loading = false;
+        state.error = err.message;
+        render();
+      }
+    }
+
+    function handleContinueToPassword() {
+      state.error = '';
+      if (!state.nameAr.trim()) { state.error = t('nameArLabel') + ' is required.'; render(); return; }
+      if (!state.nameEn.trim()) { state.error = t('nameEnLabel') + ' is required.'; render(); return; }
+      if (!state.universityId.trim()) { state.error = t('idLabel') + ' is required.'; render(); return; }
+      if (!state.department.trim()) { state.error = t('deptLabel') + ' is required.'; render(); return; }
+      state.step = 4;
+      render();
+    }
+
+    async function handleComplete() {
+      state.error = '';
+      if (state.password.length < 8) { state.error = t('pw8chars') + '.'; render(); return; }
+      if (state.password !== state.confirmPassword) { state.error = 'Passwords do not match.'; render(); return; }
+      state.loading = true;
+      render();
+
+      try {
+        const res = await fetch('/api/auth/register/complete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: state.email,
+            token: state.token,
+            nameAr: state.nameAr,
+            nameEn: state.nameEn,
+            universityId: state.universityId,
+            department: state.department,
+            password: state.password,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || 'Failed to create account.');
+        state.loading = false;
+        state.createdUser = data.user;
+        state.step = 5;
+        render();
+      } catch (err) {
+        state.loading = false;
+        state.error = err.message;
+        render();
+      }
+    }
+
+    function renderStepIndicator(c) {
+      const steps = [t('stepEmail'), t('stepVerify'), t('stepIdentity'), t('stepPassword')];
+      return `
+        <div class="step-indicator" style="margin-bottom:28px;">
+          ${steps.map((label, i) => {
+            const num = i + 1;
+            const active = state.step === num;
+            const done = state.step > num;
+            const dotBg = done || active ? c.red : c.brd;
+            const dotColor = done || active ? '#fff' : c.t3;
+            return `
+              <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
+                <div class="step-dot" style="background:${dotBg};color:${dotColor};">
+                  ${done ? `<div style="width:14px;height:14px;">${icons.Check}</div>` : num}
+                </div>
+                <span style="font-size:10px;font-weight:600;color:${active ? c.red : done ? c.t2 : c.t3};">${label}</span>
+              </div>
+              ${i < steps.length - 1 ? `<div class="step-line" style="background:${state.step > num ? c.red : c.brd};margin-bottom:18px;"></div>` : ''}
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function render() {
+      const c = getColors();
+      const rtl = state.lang === 'ar';
+      const app = document.getElementById('app');
+      app.setAttribute('dir', rtl ? 'rtl' : 'ltr');
+      app.style.background = c.bg;
+
+      app.innerHTML = `
+        <!-- Hero -->
+        <div class="hero-section" style="background:${c.hero};color:${c.heroT};">
+          <div class="hero-pattern" style="color:${c.heroT};"></div>
+          <div class="hero-content">
+            <div class="logo-large" style="background:${c.red};">LU</div>
+            <h1 class="hero-title">${t('heroTitle')}</h1>
+            <p class="hero-subtitle">${t('heroSubtitle')}</p>
+            <div class="hero-features" style="margin-top:40px;">
+              <div class="feature-item" style="background:rgba(255,255,255,${state.dark ? '0.05' : '0.15'});">
+                <div class="feature-icon" style="background:${c.rBg};color:${c.rT};">${icons.CalendarCheck}</div>
+                <div class="feature-text"><h3>Smart Scheduling</h3><p>Automated class scheduling and conflict resolution</p></div>
+              </div>
+              <div class="feature-item" style="background:rgba(255,255,255,${state.dark ? '0.05' : '0.15'});">
+                <div class="feature-icon" style="background:${c.rBg};color:${c.rT};">${icons.BarChart}</div>
+                <div class="feature-text"><h3>Track Progress</h3><p>Monitor attendance, grades, and academic standing</p></div>
+              </div>
+              <div class="feature-item" style="background:rgba(255,255,255,${state.dark ? '0.05' : '0.15'});">
+                <div class="feature-icon" style="background:${c.rBg};color:${c.rT};">${icons.Users}</div>
+                <div class="feature-text"><h3>Stay Connected</h3><p>Announcements and notifications from your instructors</p></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Register panel -->
+        <div class="register-section" style="background:${c.card};border-${rtl ? 'right' : 'left'}:1px solid ${c.brd};">
+          <div class="controls">
+            <button class="control-btn" style="background:${c.bg};color:${c.t2};border:1px solid ${c.brd};" onclick="toggleLang()">
+              ${icons.Globe}
+            </button>
+            <button class="control-btn" style="background:${c.bg};color:${c.t2};border:1px solid ${c.brd};" onclick="toggleDark()">
+              ${state.dark ? icons.Sun : icons.Moon}
+            </button>
+          </div>
+
+          <div class="register-form-wrapper">
+            ${state.step < 5 ? renderStepIndicator(c) : ''}
+
+            ${state.step === 1 ? `
+              <div class="step-header">
+                <h1 style="color:${c.t1};">${t('s1Title')}</h1>
+                <p style="color:${c.t2};">${t('s1Sub')}</p>
+              </div>
+
+              ${state.error ? `<div class="error-banner" style="background:${c.rBg};color:${c.rT};">${state.error}</div>` : ''}
+
+              <div class="form-group">
+                <label class="form-label" style="color:${c.t1};">${t('emailLabel')}</label>
+                <div class="input-wrapper">
+                  <div class="input-icon left" style="color:${c.t3};">${icons.Mail}</div>
+                  <input type="email" class="form-input"
+                    style="background:${c.input};border-color:${state.error ? c.red : c.inputBrd};color:${c.t1};"
+                    placeholder="${t('emailPlaceholder')}"
+                    value="${escapeAttr(state.email)}"
+                    oninput="state.email=this.value;state.error=''"
+                    onkeydown="if(event.key==='Enter')handleSendOtp()">
+                </div>
+              </div>
+
+              <button class="primary-btn" style="background:${c.red};box-shadow:0 4px 12px rgba(216,32,24,0.3);"
+                onclick="handleSendOtp()" ${state.loading ? 'disabled' : ''}>
+                ${state.loading ? `<div class="spinner"></div>${t('sending')}` : `${t('sendCode')} ${icons.ArrowRight}`}
+              </button>
+
+              <div class="form-footer" style="color:${c.t2};">
+                ${t('haveAccount')} <a href="/login.html" style="color:${c.red};">${t('signIn')}</a>
+              </div>
+
+            ` : state.step === 2 ? `
+              <div class="step-header">
+                <h1 style="color:${c.t1};">${t('s2Title')}</h1>
+                <p style="color:${c.t2};">${t('s2Sub')} <strong style="color:${c.t1};">${escapeAttr(state.email)}</strong></p>
+              </div>
+
+              ${state.error ? `<div class="error-banner" style="background:${c.rBg};color:${c.rT};">${state.error}</div>` : ''}
+
+              <div class="form-group">
+                <label class="form-label" style="color:${c.t1};">${t('codeLabel')}</label>
+                <input type="text" inputmode="numeric" maxlength="6" class="form-input otp-input no-icon"
+                  style="background:${c.input};border-color:${state.error ? c.red : c.inputBrd};color:${c.t1};"
+                  placeholder="${t('codePlaceholder')}"
+                  value="${escapeAttr(state.otpInput)}"
+                  oninput="state.otpInput=this.value.replace(/\\D/g,'');state.error='';if(this.value.length===6)handleVerifyOtp()"
+                  dir="ltr">
+              </div>
+
+              <button class="primary-btn" style="background:${c.red};box-shadow:0 4px 12px rgba(216,32,24,0.3);"
+                onclick="handleVerifyOtp()" ${state.loading || state.otpInput.length !== 6 ? 'disabled' : ''}>
+                ${state.loading ? `<div class="spinner"></div>${t('verifying')}` : `${t('verify')} ${icons.ArrowRight}`}
+              </button>
+
+              <button class="ghost-btn" style="border-color:${c.brd};color:${c.t2};"
+                onclick="handleSendOtp()" ${state.resendCooldown > 0 || state.loading ? 'disabled' : ''}>
+                ${state.resendCooldown > 0 ? `${t('resendIn')} ${state.resendCooldown}s` : t('resend')}
+              </button>
+
+              <div class="form-footer" style="color:${c.t2};margin-top:12px;">
+                <a href="#" style="color:${c.red};" onclick="state.step=1;state.otpInput='';state.error='';render();return false;">
+                  ${t('wrongEmail')}
+                </a>
+              </div>
+
+            ` : state.step === 3 ? `
+              <div class="step-header">
+                <h1 style="color:${c.t1};">${t('s3Title')}</h1>
+                <p style="color:${c.t2};">${t('s3Sub')}</p>
+              </div>
+
+              <input type="file" id="id-file-input" accept="image/png,image/jpeg,image/jpg,image/bmp,image/webp" style="display:none;" onchange="handleIdScan(this.files[0])">
+
+              ${state.scanning ? `
+                <div style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;background:${c.rBg};margin-bottom:16px;">
+                  <div style="width:20px;height:20px;border:2px solid rgba(216,32,24,0.2);border-top-color:${c.red};border-radius:50%;animation:spin 0.6s linear infinite;flex-shrink:0;"></div>
+                  <span style="font-size:13px;color:${c.rT};font-weight:600;">${t('scanning')}</span>
+                </div>
+              ` : state.scanned ? `
+                <div class="scan-success-bar" style="background:${c.greenBg};color:${c.green};">
+                  <div style="width:16px;height:16px;flex-shrink:0;">${icons.Check}</div>
+                  <span>${t('scanOk')}</span>
+                </div>
+              ` : state.scanError ? `
+                <div class="scan-error-bar" style="background:${c.rBg};color:${c.rT};">
+                  <div style="width:16px;height:16px;flex-shrink:0;">${icons.X}</div>
+                  <span>${t('scanFail')}</span>
+                </div>
+              ` : ''}
+
+              <button type="button" class="scan-inline-btn"
+                style="border-color:${c.brd};color:${c.t2};"
+                onmouseenter="this.style.borderColor='${c.red}';this.style.color='${c.red}'"
+                onmouseleave="this.style.borderColor='${c.brd}';this.style.color='${c.t2}'"
+                onclick="triggerFilePicker()">
+                <div style="width:18px;height:18px;flex-shrink:0;">${icons.Camera}</div>
+                ${state.scanned ? 'Re-scan ID' : t('scanBtn')}
+              </button>
+              <p style="font-size:11px;color:${c.t3};text-align:center;margin-bottom:18px;">${t('scanDesc')}</p>
+
+              ${state.error ? `<div class="error-banner" style="background:${c.rBg};color:${c.rT};">${state.error}</div>` : ''}
+
+              <div class="form-group">
+                <label class="form-label" style="color:${c.t1};">${t('nameArLabel')}</label>
+                <input type="text" class="form-input no-icon"
+                  style="background:${c.input};border-color:${c.inputBrd};color:${c.t1};"
+                  placeholder="${t('nameArPlaceholder')}"
+                  value="${escapeAttr(state.nameAr)}"
+                  oninput="state.nameAr=this.value;state.error=''"
+                  dir="rtl">
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" style="color:${c.t1};">${t('nameEnLabel')}</label>
+                <input type="text" class="form-input no-icon"
+                  style="background:${c.input};border-color:${c.inputBrd};color:${c.t1};"
+                  placeholder="${t('nameEnPlaceholder')}"
+                  value="${escapeAttr(state.nameEn)}"
+                  oninput="state.nameEn=this.value;state.error=''"
+                  dir="ltr">
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" style="color:${c.t1};">${t('idLabel')}</label>
+                  <input type="text" class="form-input no-icon"
+                    style="background:${c.input};border-color:${c.inputBrd};color:${c.t1};"
+                    placeholder="${t('idPlaceholder')}"
+                    value="${escapeAttr(state.universityId)}"
+                    oninput="state.universityId=this.value;state.error=''"
+                    dir="ltr">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" style="color:${c.t1};">${t('deptLabel')}</label>
+                  <input type="text" class="form-input no-icon"
+                    style="background:${c.input};border-color:${c.inputBrd};color:${c.t1};"
+                    placeholder="${t('deptPlaceholder')}"
+                    value="${escapeAttr(state.department)}"
+                    oninput="state.department=this.value;state.error=''">
+                </div>
+              </div>
+
+              <button class="primary-btn" style="background:${c.red};box-shadow:0 4px 12px rgba(216,32,24,0.3);"
+                onclick="handleContinueToPassword()">
+                ${t('continueBtn')} ${icons.ArrowRight}
+              </button>
+
+            ` : state.step === 4 ? `
+              <div class="step-header">
+                <h1 style="color:${c.t1};">${t('s4Title')}</h1>
+                <p style="color:${c.t2};">${t('s4Sub')}</p>
+              </div>
+
+              ${state.error ? `<div class="error-banner" style="background:${c.rBg};color:${c.rT};">${state.error}</div>` : ''}
+
+              <div class="form-group">
+                <label class="form-label" style="color:${c.t1};">${t('passwordLabel')}</label>
+                <div class="input-wrapper">
+                  <div class="input-icon left" style="color:${c.t3};">${icons.Lock}</div>
+                  <input type="${state.showPassword ? 'text' : 'password'}" class="form-input"
+                    style="background:${c.input};border-color:${c.inputBrd};color:${c.t1};padding-${rtl ? 'left' : 'right'}:44px;"
+                    placeholder="${t('passwordPlaceholder')}"
+                    value="${escapeAttr(state.password)}"
+                    oninput="state.password=this.value;state.error=''">
+                  <button type="button" class="input-icon right" style="color:${c.t3};" onclick="toggleShowPassword()">
+                    ${state.showPassword ? icons.EyeOff : icons.Eye}
+                  </button>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" style="color:${c.t1};">${t('confirmLabel')}</label>
+                <div class="input-wrapper">
+                  <div class="input-icon left" style="color:${c.t3};">${icons.Lock}</div>
+                  <input type="${state.showConfirmPassword ? 'text' : 'password'}" class="form-input"
+                    style="background:${c.input};border-color:${c.inputBrd};color:${c.t1};padding-${rtl ? 'left' : 'right'}:44px;"
+                    placeholder="${t('confirmPlaceholder')}"
+                    value="${escapeAttr(state.confirmPassword)}"
+                    oninput="state.confirmPassword=this.value;state.error=''"
+                    onkeydown="if(event.key==='Enter')handleComplete()">
+                  <button type="button" class="input-icon right" style="color:${c.t3};" onclick="toggleShowConfirmPassword()">
+                    ${state.showConfirmPassword ? icons.EyeOff : icons.Eye}
+                  </button>
+                </div>
+              </div>
+
+              <ul class="pw-requirements" style="margin-bottom:18px;">
+                <li class="${state.password.length >= 8 ? 'met' : ''}" style="color:${state.password.length >= 8 ? c.green : c.t3};">${t('pw8chars')}</li>
+                <li class="${state.password && state.password === state.confirmPassword ? 'met' : ''}" style="color:${state.password && state.password === state.confirmPassword ? c.green : c.t3};">${t('pwMatch')}</li>
+              </ul>
+
+              <button class="primary-btn" style="background:${c.red};box-shadow:0 4px 12px rgba(216,32,24,0.3);"
+                onclick="handleComplete()" ${state.loading ? 'disabled' : ''}>
+                ${state.loading ? `<div class="spinner"></div>${t('creating')}` : `${t('createBtn')} ${icons.ArrowRight}`}
+              </button>
+
+              <button class="ghost-btn" style="border-color:${c.brd};color:${c.t2};" onclick="state.step=3;state.error='';render()">
+                ${icons.ArrowLeft} ${t('back')}
+              </button>
+
+            ` : `
+              <div style="text-align:center;padding:20px 0;">
+                <div class="success-icon" style="background:${c.greenBg};color:${c.green};">
+                  ${icons.Check}
+                </div>
+                <h1 style="font-size:28px;font-weight:700;color:${c.t1};margin-bottom:8px;">${t('s5Title')}</h1>
+                <p style="color:${c.t2};font-size:15px;margin-bottom:8px;">${t('s5Sub')}</p>
+                ${state.createdUser ? `<p style="color:${c.t2};font-size:14px;margin-bottom:28px;">
+                  <strong style="color:${c.t1};">${escapeAttr(state.createdUser.nameEn || state.createdUser.nameAr)}</strong>
+                </p>` : '<div style="margin-bottom:28px;"></div>'}
+                <a href="/login.html" style="display:inline-flex;align-items:center;gap:8px;padding:14px 32px;background:${c.red};color:#fff;border-radius:10px;font-family:\'Cairo\',sans-serif;font-size:15px;font-weight:700;text-decoration:none;box-shadow:0 4px 12px rgba(216,32,24,0.3);">
+                  ${t('s5Btn')} ${icons.ArrowRight}
+                </a>
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    render();
+  </script>
+</body>
+</html>

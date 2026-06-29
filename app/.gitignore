@@ -29,3 +29,6 @@ server/uploads
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
+
+# Environment variables
+.env
