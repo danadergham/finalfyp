@@ -431,3 +431,125 @@ export function generateSchedule(adminId) {
     : `Demo schedule generated successfully with ${updatedSections} section(s) updated.`;
   return { ok: true, message, updatedSections, skippedSections };
 }
+
+// --------------------------------------------------------------------------
+// Sentiment analytics — real data from the `sentiment_results` table populated
+// by the Claude analyzer (scripts/score_feedback.py). Replaces the admin panel's
+// former mock sentiment data. All queries are read-only better-sqlite3 (sync).
+// --------------------------------------------------------------------------
+function sentimentResultsAvailable() {
+  return db
+    .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='sentiment_results'")
+    .get() !== undefined;
+}
+
+export function getSentimentAnalytics() {
+  // Panel degrades gracefully if the analyzer hasn't scored anything yet.
+  if (!sentimentResultsAvailable()) {
+    return {
+      available: false,
+      overall: { positive: 0, neutral: 0, negative: 0, total: 0 },
+      byLanguage: [], byCourse: [], byAspect: [], trend: [], recent: [],
+      needsReview: 0,
+      meta: { scored: 0, totalFeedback: db.prepare('SELECT COUNT(*) AS n FROM feedback').get().n, modelVersion: null },
+    };
+  }
+
+  const overall = db.prepare(`
+    SELECT
+      SUM(label = 'positive') AS positive,
+      SUM(label = 'neutral')  AS neutral,
+      SUM(label = 'negative') AS negative,
+      COUNT(*)                AS total
+    FROM sentiment_results
+  `).get();
+
+  const byLanguage = db.prepare(`
+    SELECT lang,
+      SUM(label = 'positive') AS positive,
+      SUM(label = 'neutral')  AS neutral,
+      SUM(label = 'negative') AS negative,
+      COUNT(*)                AS total
+    FROM sentiment_results
+    GROUP BY lang
+    ORDER BY total DESC
+  `).all();
+
+  const byCourse = db.prepare(`
+    SELECT c.code AS courseCode, c.name_en AS courseName,
+      SUM(s.label = 'positive') AS positive,
+      SUM(s.label = 'neutral')  AS neutral,
+      SUM(s.label = 'negative') AS negative,
+      COUNT(*)                  AS total,
+      ROUND(AVG(s.score), 3)    AS avgScore
+    FROM sentiment_results s
+    JOIN feedback f        ON f.id = s.feedback_id
+    JOIN course_sections cs ON cs.id = f.section_id
+    JOIN courses c          ON c.id = cs.course_id
+    GROUP BY c.id
+    ORDER BY avgScore ASC, total DESC
+  `).all();
+
+  // Per-aspect sentiment — unnest the JSON aspect list on each result. This is
+  // where mixed "great prof but hard exams" feedback contributes to both sides.
+  const byAspect = db.prepare(`
+    SELECT ae.value AS aspect,
+      SUM(s.label = 'positive') AS positive,
+      SUM(s.label = 'neutral')  AS neutral,
+      SUM(s.label = 'negative') AS negative,
+      COUNT(*)                  AS total
+    FROM sentiment_results s, json_each(s.aspects_json) ae
+    GROUP BY ae.value
+    ORDER BY total DESC
+  `).all();
+
+  const trend = db.prepare(`
+    SELECT substr(f.created_at, 1, 7) AS month,
+      SUM(s.label = 'positive') AS positive,
+      SUM(s.label = 'neutral')  AS neutral,
+      SUM(s.label = 'negative') AS negative,
+      COUNT(*)                  AS total
+    FROM sentiment_results s
+    JOIN feedback f ON f.id = s.feedback_id
+    GROUP BY month
+    ORDER BY month ASC
+  `).all();
+
+  const needsReview = db.prepare(
+    'SELECT COUNT(*) AS n FROM sentiment_results WHERE needs_review = 1'
+  ).get().n;
+
+  const recent = db.prepare(`
+    SELECT f.id AS feedbackId, f.comment, f.course_rating AS courseRating,
+      f.instructor_rating AS instructorRating, f.created_at AS createdAt,
+      c.code AS courseCode,
+      s.label, s.confidence, s.lang, s.is_arabizi AS isArabizi,
+      s.needs_review AS needsReview, s.aspects_json AS aspectsJson
+    FROM sentiment_results s
+    JOIN feedback f        ON f.id = s.feedback_id
+    JOIN course_sections cs ON cs.id = f.section_id
+    JOIN courses c          ON c.id = cs.course_id
+    ORDER BY f.created_at DESC
+    LIMIT 100
+  `).all().map((r) => ({ ...r, aspects: JSON.parse(r.aspectsJson || '[]') }));
+
+  const modelVersion = db.prepare(
+    'SELECT model_version FROM sentiment_results ORDER BY analyzed_at DESC LIMIT 1'
+  ).get()?.model_version ?? null;
+
+  return {
+    available: true,
+    overall,
+    byLanguage,
+    byCourse,
+    byAspect,
+    trend,
+    recent,
+    needsReview,
+    meta: {
+      scored: overall.total,
+      totalFeedback: db.prepare('SELECT COUNT(*) AS n FROM feedback').get().n,
+      modelVersion,
+    },
+  };
+}

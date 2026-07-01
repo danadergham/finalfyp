@@ -11,6 +11,7 @@ import {
   createUser,
   generateSchedule,
   getAdminDashboard,
+  getSentimentAnalytics,
   listAnnouncements,
   listAuditLogs,
   listCourses,
@@ -129,6 +130,7 @@ function parseResourcePayload(body) {
 }
 
 adminRouter.get('/dashboard', (_req, res) => res.json(getAdminDashboard()));
+adminRouter.get('/sentiment', (_req, res) => res.json(getSentimentAnalytics()));
 adminRouter.get('/users', (_req, res) => res.json({ users: listUsers() }));
 adminRouter.post('/users', asyncHandler(async (req, res) => res.status(201).json(createUser(req.user.id, parseUserPayload(req.body)))));
 adminRouter.patch('/users/:id', asyncHandler(async (req, res) => res.json(updateUser(req.user.id, requireInteger(req.params.id, 'id'), parseUserPayload(req.body)))));
