@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { db } from '../db/database.js';
 import { httpError } from '../utils/httpError.js';
+import { sendInstructorWelcomeEmail } from './email.service.js';
 
 const safeFileNamePattern = /^[a-zA-Z0-9._-]+$/;
 const scheduleSlots = [
@@ -115,6 +116,135 @@ export function createUser(adminId, payload) {
   return { id: result.lastInsertRowid, temporaryPassword };
 }
 
+function generateInstructorInitials(nameEn) {
+  // Strip anything that isn't a Latin letter/space/hyphen first, so an
+  // Arabic name (or mixed input) never leaks non-Latin characters into the ID.
+  const asciiOnly = String(nameEn || '').replace(/[^a-zA-Z\s-]/g, '');
+  const parts = asciiOnly.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+  if (parts.length === 1 && parts[0].length >= 2) {
+    return (parts[0][0] + parts[0][1]).toUpperCase();
+  }
+  return 'XX';
+}
+
+function nextInstructorNumber(prefix) {
+  // DR and IN each maintain their own independent numbering sequence in the
+  // existing data (e.g. DR goes up to 100 while IN only reaches 16), so the
+  // next number must be scoped to the same prefix, not a single global max.
+  const rows = db.prepare("SELECT university_id FROM users WHERE role = 'instructor' AND university_id LIKE ?").all(`${prefix}-%`);
+  let max = 0;
+  for (const row of rows) {
+    const match = /-(\d+)$/.exec(row.university_id || '');
+    if (match) {
+      const n = parseInt(match[1], 10);
+      if (n > max) max = n;
+    }
+  }
+  return max + 1;
+}
+
+export async function createInstructor(adminId, payload) {
+  const prefix = payload.title === 'doctor' ? 'DR' : 'IN';
+  const honorific = payload.title === 'doctor' ? 'د. ' : 'أ. ';
+  const initials = generateInstructorInitials(payload.nameEn);
+  const number = String(nextInstructorNumber(prefix)).padStart(3, '0');
+  const universityId = `${prefix}-${initials}-${number}`;
+  const trimmedNameAr = payload.nameAr.trim();
+  const nameAr = /^(د\.|أ\.)/.test(trimmedNameAr) ? trimmedNameAr : `${honorific}${trimmedNameAr}`;
+
+  const temporaryPassword = crypto.randomBytes(9).toString('base64url');
+  const temporaryPasswordHash = bcrypt.hashSync(temporaryPassword, 10);
+
+  const result = runStatement(db.prepare(`
+    INSERT INTO users (university_id, name_en, name_ar, email, password_hash, role, department, active)
+    VALUES (?, ?, ?, ?, ?, 'instructor', ?, 1)
+  `), [universityId, payload.nameEn, nameAr, payload.email, temporaryPasswordHash, payload.department]);
+
+  audit(adminId, 'Instructor created', `${universityId} (${payload.email}) created.`);
+
+  let emailSent = true;
+  let emailError = null;
+  try {
+    await sendInstructorWelcomeEmail(payload.email, universityId, temporaryPassword);
+  } catch (error) {
+    emailSent = false;
+    emailError = error.message;
+  }
+
+  return { id: result.lastInsertRowid, universityId, temporaryPassword, emailSent, emailError };
+}
+
+export function deleteInstructor(adminId, id) {
+  const user = db.prepare('SELECT id, role, university_id, name_en FROM users WHERE id = ?').get(id);
+  if (!user) {
+    throw httpError(404, 'NOT_FOUND', 'Instructor not found.');
+  }
+  if (user.role !== 'instructor') {
+    throw httpError(400, 'INVALID_ROLE', 'This user is not an instructor.');
+  }
+
+  const sectionCount = db.prepare('SELECT COUNT(*) AS total FROM course_sections WHERE instructor_id = ?').get(id).total;
+  if (sectionCount > 0) {
+    throw httpError(409, 'HAS_SECTIONS', `Cannot remove ${user.university_id}: they are assigned to ${sectionCount} scheduled section(s). Reassign or remove those sections first.`);
+  }
+
+  db.prepare('DELETE FROM users WHERE id = ?').run(id);
+  audit(adminId, 'Instructor removed', `${user.university_id} (${user.name_en}) removed.`);
+  return { ok: true };
+}
+
+export async function updateInstructor(adminId, id, payload) {
+  const existing = db.prepare("SELECT * FROM users WHERE id = ? AND role = 'instructor'").get(id);
+  if (!existing) {
+    throw httpError(404, 'NOT_FOUND', 'Instructor not found.');
+  }
+
+  const emailChanged = payload.email.toLowerCase() !== existing.email.toLowerCase();
+
+  let universityId = existing.university_id;
+  let passwordHash = existing.password_hash;
+  let temporaryPassword = null;
+
+  if (emailChanged) {
+    // Changing the email means the instructor needs fresh credentials —
+    // issue a brand new ID (same DR/IN prefix as before) and password, sent only to the new address.
+    const prefixMatch = /^(DR|IN)-/.exec(existing.university_id);
+    const prefix = prefixMatch ? prefixMatch[1] : 'IN';
+    const initials = generateInstructorInitials(payload.nameEn);
+    const number = String(nextInstructorNumber(prefix)).padStart(3, '0');
+    universityId = `${prefix}-${initials}-${number}`;
+    temporaryPassword = crypto.randomBytes(9).toString('base64url');
+    passwordHash = bcrypt.hashSync(temporaryPassword, 10);
+  }
+
+  const honorific = universityId.startsWith('DR-') ? 'د. ' : 'أ. ';
+  const trimmedNameAr = payload.nameAr.trim();
+  const nameAr = /^(د\.|أ\.)/.test(trimmedNameAr) ? trimmedNameAr : `${honorific}${trimmedNameAr}`;
+
+  runStatement(db.prepare(`
+    UPDATE users SET university_id = ?, name_en = ?, name_ar = ?, email = ?, password_hash = ?, department = ? WHERE id = ?
+  `), [universityId, payload.nameEn, nameAr, payload.email, passwordHash, payload.department, id]);
+
+  audit(adminId, 'Instructor updated', `${universityId} (${payload.email}) updated.${emailChanged ? ' Email changed — new credentials issued.' : ''}`);
+
+  let emailSent = null;
+  let emailError = null;
+  if (emailChanged) {
+    try {
+      await sendInstructorWelcomeEmail(payload.email, universityId, temporaryPassword);
+      emailSent = true;
+    } catch (error) {
+      emailSent = false;
+      emailError = error.message;
+    }
+  }
+
+  return { ok: true, emailChanged, universityId, emailSent, emailError };
+}
+
 export function updateUser(adminId, id, payload) {
   const existingUser = db.prepare('SELECT id, role, active FROM users WHERE id = ?').get(id);
   if (!existingUser) {
@@ -140,22 +270,60 @@ export function updateUser(adminId, id, payload) {
   return { ok: true };
 }
 
+export function listInstructorCourses() {
+  return db.prepare(`
+    SELECT ic.instructor_id AS instructorId, m.name_en AS majorEn, c.code
+    FROM instructor_courses ic
+    JOIN majors m ON m.id = ic.major_id
+    JOIN courses c ON c.id = ic.course_id
+    ORDER BY ic.instructor_id, m.name_en, c.code
+  `).all();
+}
+
 export function listCourses() {
   return db.prepare(`
-    SELECT id, code, name_en AS nameEn, name_ar AS nameAr, credits, department, room_type_required AS roomTypeRequired, active
+    SELECT id, code, name_en AS nameEn, name_ar AS nameAr, name_fr AS nameFr, credits, semester, department, room_type_required AS roomTypeRequired, active
     FROM courses
     ORDER BY code
   `).all();
 }
 
+export function listMajorCourses() {
+  return db.prepare(`
+    SELECT mc.id, mc.major_id AS majorId, m.name_en AS majorEn, m.name_ar AS majorAr,
+           mc.course_id AS courseId, c.code, c.name_en AS courseNameEn, c.name_ar AS courseNameAr, c.name_fr AS courseNameFr,
+           c.semester, mc.credits, mc.sessions_per_week AS sessionsPerWeek,
+           mc.course_type AS courseType, c.room_type_required AS roomType, c.active
+    FROM major_courses mc
+    JOIN majors m ON m.id = mc.major_id
+    JOIN courses c ON c.id = mc.course_id
+    ORDER BY m.name_en, c.semester, c.code
+  `).all();
+}
+
 export function createCourse(adminId, payload) {
   assertPositive(payload.credits, 'credits');
+  const semester = payload.semester || 1;
   const result = runStatement(db.prepare(`
-    INSERT INTO courses (code, name_en, name_ar, credits, department, room_type_required, active)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-  `), [payload.code, payload.nameEn, payload.nameAr, payload.credits, payload.department, payload.roomTypeRequired, payload.active ? 1 : 0]);
+    INSERT INTO courses (code, name_en, name_ar, credits, semester, department, room_type_required, active)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `), [payload.code, payload.nameEn, payload.nameAr, payload.credits, semester, payload.department, payload.roomTypeRequired, payload.active ? 1 : 0]);
+  const courseId = result.lastInsertRowid;
+  const major = db.prepare('SELECT id FROM majors WHERE name_en = ?').get(payload.department);
+  if (major) {
+    runStatement(db.prepare(`
+      INSERT INTO major_courses (major_id, course_id, credits, sessions_per_week, course_type)
+      VALUES (?, ?, ?, ?, ?)
+    `), [major.id, courseId, payload.credits, payload.sessionsPerWeek || 0, payload.courseType || 'Major']);
+    if (Array.isArray(payload.instructorIds) && payload.instructorIds.length) {
+      const insertIc = db.prepare('INSERT OR IGNORE INTO instructor_courses (instructor_id, major_id, course_id) VALUES (?, ?, ?)');
+      for (const instructorId of payload.instructorIds) {
+        insertIc.run(instructorId, major.id, courseId);
+      }
+    }
+  }
   audit(adminId, 'Course created', `${payload.code} created.`);
-  return { id: result.lastInsertRowid };
+  return { id: courseId };
 }
 
 export function updateCourse(adminId, id, payload) {
@@ -165,6 +333,47 @@ export function updateCourse(adminId, id, payload) {
     UPDATE courses SET code = ?, name_en = ?, name_ar = ?, credits = ?, department = ?, room_type_required = ?, active = ? WHERE id = ?
   `), [payload.code, payload.nameEn, payload.nameAr, payload.credits, payload.department, payload.roomTypeRequired, payload.active ? 1 : 0, id]);
   audit(adminId, 'Course updated', `Course ${id} updated.`);
+  return { ok: true };
+}
+
+export function updateMajorCourse(adminId, mcId, payload) {
+  const mc = db.prepare('SELECT * FROM major_courses WHERE id = ?').get(mcId);
+  if (!mc) throw Object.assign(new Error('Major-course entry not found.'), { status: 404 });
+  assertPositive(payload.credits, 'credits');
+  const courseId = mc.course_id;
+  const semester = payload.semester || 1;
+  runStatement(db.prepare(`
+    UPDATE courses SET code = ?, name_en = ?, name_ar = ?, credits = ?, semester = ?, department = ?, room_type_required = ? WHERE id = ?
+  `), [payload.code, payload.nameEn, payload.nameAr, payload.credits, semester, payload.department, payload.roomTypeRequired, courseId]);
+  const major = db.prepare('SELECT id FROM majors WHERE name_en = ?').get(payload.department);
+  const majorId = major ? major.id : mc.major_id;
+  runStatement(db.prepare(`
+    UPDATE major_courses SET major_id = ?, credits = ?, course_type = ? WHERE id = ?
+  `), [majorId, payload.credits, payload.courseType || 'Major', mcId]);
+  if (Array.isArray(payload.instructorIds)) {
+    db.prepare('DELETE FROM instructor_courses WHERE course_id = ? AND major_id = ?').run(courseId, majorId);
+    const insertIc = db.prepare('INSERT OR IGNORE INTO instructor_courses (instructor_id, major_id, course_id) VALUES (?, ?, ?)');
+    for (const instructorId of payload.instructorIds) {
+      insertIc.run(instructorId, majorId, courseId);
+    }
+  }
+  audit(adminId, 'Course updated', `${payload.code} updated.`);
+  return { ok: true };
+}
+
+export function deleteCourse(adminId, id) {
+  const course = db.prepare('SELECT id, code FROM courses WHERE id = ?').get(id);
+  if (!course) {
+    throw httpError(404, 'NOT_FOUND', 'Course not found.');
+  }
+
+  const sectionCount = db.prepare('SELECT COUNT(*) AS total FROM course_sections WHERE course_id = ?').get(id).total;
+  if (sectionCount > 0) {
+    throw httpError(409, 'HAS_SECTIONS', `Cannot remove ${course.code}: it has ${sectionCount} scheduled section(s). Remove those sections first.`);
+  }
+
+  db.prepare('DELETE FROM courses WHERE id = ?').run(id);
+  audit(adminId, 'Course removed', `${course.code} removed.`);
   return { ok: true };
 }
 

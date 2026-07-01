@@ -9,6 +9,9 @@ DROP TABLE IF EXISTS feedback;
 DROP TABLE IF EXISTS attendance;
 DROP TABLE IF EXISTS registrations;
 DROP TABLE IF EXISTS course_sections;
+DROP TABLE IF EXISTS instructor_courses;
+DROP TABLE IF EXISTS major_courses;
+DROP TABLE IF EXISTS majors;
 DROP TABLE IF EXISTS rooms;
 DROP TABLE IF EXISTS courses;
 DROP TABLE IF EXISTS users;
@@ -22,6 +25,7 @@ CREATE TABLE users (
   password_hash TEXT NOT NULL,
   role TEXT NOT NULL CHECK (role IN ('student', 'instructor', 'admin')),
   department TEXT NOT NULL,
+  section TEXT CHECK (section IN ('English', 'French')),
   active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -30,20 +34,46 @@ CREATE TABLE courses (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   code TEXT NOT NULL UNIQUE,
   name_en TEXT NOT NULL,
+  name_fr TEXT NOT NULL DEFAULT '',
   name_ar TEXT NOT NULL,
   credits INTEGER NOT NULL CHECK (credits > 0),
+  semester INTEGER NOT NULL DEFAULT 1,
   department TEXT NOT NULL,
-  room_type_required TEXT NOT NULL CHECK (room_type_required IN ('lecture', 'lab', 'amphitheater')),
+  room_type_required TEXT NOT NULL CHECK (room_type_required IN ('lecture', 'lab', 'studio')),
   active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1))
+);
+
+CREATE TABLE majors (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name_en TEXT NOT NULL UNIQUE,
+  name_ar TEXT NOT NULL
+);
+
+CREATE TABLE major_courses (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  major_id INTEGER NOT NULL REFERENCES majors(id) ON DELETE CASCADE,
+  course_id INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+  credits INTEGER NOT NULL CHECK (credits > 0),
+  sessions_per_week INTEGER NOT NULL DEFAULT 0,
+  course_type TEXT NOT NULL CHECK (course_type IN ('Major', 'Elective', 'General')),
+  UNIQUE(major_id, course_id)
+);
+
+CREATE TABLE instructor_courses (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  instructor_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  major_id INTEGER NOT NULL REFERENCES majors(id) ON DELETE CASCADE,
+  course_id INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+  UNIQUE(instructor_id, major_id, course_id)
 );
 
 CREATE TABLE rooms (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL UNIQUE,
   capacity INTEGER NOT NULL CHECK (capacity > 0),
-  type TEXT NOT NULL CHECK (type IN ('lecture', 'lab', 'amphitheater')),
+  type TEXT NOT NULL CHECK (type IN ('lecture', 'lab', 'studio')),
   equipment_json TEXT NOT NULL DEFAULT '[]',
-  status TEXT NOT NULL DEFAULT 'available' CHECK (status IN ('available', 'maintenance', 'inactive'))
+  status TEXT NOT NULL DEFAULT 'available' CHECK (status IN ('available', 'unavailable'))
 );
 
 CREATE TABLE course_sections (
@@ -202,6 +232,20 @@ BEFORE UPDATE ON feedback
 WHEN COALESCE((SELECT role FROM users WHERE id = NEW.student_id), '') != 'student'
 BEGIN
   SELECT RAISE(ABORT, 'feedback.student_id must reference a student');
+END;
+
+CREATE TRIGGER instructor_courses_role_insert
+BEFORE INSERT ON instructor_courses
+WHEN COALESCE((SELECT role FROM users WHERE id = NEW.instructor_id), '') != 'instructor'
+BEGIN
+  SELECT RAISE(ABORT, 'instructor_courses.instructor_id must reference an instructor');
+END;
+
+CREATE TRIGGER instructor_courses_role_update
+BEFORE UPDATE ON instructor_courses
+WHEN COALESCE((SELECT role FROM users WHERE id = NEW.instructor_id), '') != 'instructor'
+BEGIN
+  SELECT RAISE(ABORT, 'instructor_courses.instructor_id must reference an instructor');
 END;
 
 CREATE TRIGGER resources_instructor_role_insert

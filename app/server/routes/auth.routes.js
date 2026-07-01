@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { verifyLogin, findUserByEmail, registerStudent } from '../services/auth.service.js';
+import { verifyLogin, findUserByEmail, registerStudent, verifyStaffAndLinkEmail } from '../services/auth.service.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { httpError } from '../utils/httpError.js';
 import { requireEmail, requireString } from '../utils/validation.js';
@@ -69,7 +69,7 @@ authRouter.post('/login', asyncHandler(async (req, res) => {
 
   let user;
   try {
-    user = verifyLogin(email, password);
+    user = await verifyLogin(email, password);
   } catch (err) {
     recordFailedLoginAttempt(attemptKey);
     throw err;
@@ -170,4 +170,23 @@ authRouter.post('/register/complete', asyncHandler(async (req, res) => {
 
   const user = registerStudent({ email, nameAr, nameEn, universityId, department, password });
   res.status(201).json({ user });
+}));
+
+authRouter.post('/register/verify-staff', asyncHandler(async (req, res) => {
+  const email = requireEmail(req.body.email, 'email');
+  const token = requireString(req.body.token, 'token', { max: 200 });
+  const universityId = requireString(req.body.universityId, 'universityId', { max: 50 });
+  const staffPassword = requireString(req.body.staffPassword, 'staffPassword', { max: 255 });
+  const role = requireString(req.body.role, 'role', { max: 20 });
+
+  if (!['instructor', 'admin'].includes(role)) {
+    throw httpError(400, 'INVALID_ROLE', 'Invalid role.');
+  }
+
+  if (!consumeVerifiedToken(email, token)) {
+    throw httpError(400, 'INVALID_TOKEN', 'Registration session expired. Please start again.');
+  }
+
+  const user = await verifyStaffAndLinkEmail({ email, universityId, staffPassword, role });
+  res.status(200).json({ user });
 }));

@@ -1,7 +1,15 @@
 import bcrypt from 'bcryptjs';
+import argon2 from 'argon2';
 import { db } from '../db/database.js';
 import { httpError } from '../utils/httpError.js';
 import crypto from 'node:crypto';
+
+async function verifyPassword(password, hash) {
+  if (hash.startsWith('$argon2')) {
+    return argon2.verify(hash, password);
+  }
+  return bcrypt.compareSync(password, hash);
+}
 
 export function toSafeUser(user) {
   if (!user) return null;
@@ -14,6 +22,7 @@ export function toSafeUser(user) {
     email: user.email,
     role: user.role,
     department: user.department,
+    section: user.section || null,
     active: Boolean(user.active),
   };
 }
@@ -53,14 +62,34 @@ export function registerStudent({ email, nameAr, nameEn, universityId, departmen
   return toSafeUser(db.prepare('SELECT * FROM users WHERE id = ?').get(result.lastInsertRowid));
 }
 
-export function verifyLogin(email, password) {
+export async function verifyStaffAndLinkEmail({ email, universityId, staffPassword, role }) {
+  const staff = db.prepare('SELECT * FROM users WHERE university_id = ?').get(universityId.trim());
+
+  if (!staff) {
+    throw httpError(401, 'INVALID_CREDENTIALS', 'Invalid university ID or password.');
+  }
+
+  if (staff.role !== role) {
+    throw httpError(403, 'ROLE_MISMATCH', 'This account is not registered as this role.');
+  }
+
+  if (!(await verifyPassword(staffPassword, staff.password_hash))) {
+    throw httpError(401, 'INVALID_CREDENTIALS', 'Invalid university ID or password.');
+  }
+
+  db.prepare('UPDATE users SET email = ? WHERE id = ?').run(email.toLowerCase(), staff.id);
+
+  return toSafeUser(db.prepare('SELECT * FROM users WHERE id = ?').get(staff.id));
+}
+
+export async function verifyLogin(email, password) {
   const user = findUserByEmail(email);
 
   if (!user || !user.active) {
     throw httpError(401, 'INVALID_CREDENTIALS', 'Invalid email or password.');
   }
 
-  const passwordMatches = bcrypt.compareSync(password, user.password_hash);
+  const passwordMatches = await verifyPassword(password, user.password_hash);
   if (!passwordMatches) {
     throw httpError(401, 'INVALID_CREDENTIALS', 'Invalid email or password.');
   }

@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 """
-Simplified ID Card OCR Extractor for LU Scheduler
+ID Card OCR Extractor for LU Scheduler
 Extracts: Name, File Number, Department from student ID cards
 """
 
 import sys
+import io
 import json
 import os
 import re
 from PIL import Image, ImageEnhance, ImageFilter
+
+sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
 
 try:
     import pytesseract
@@ -16,39 +19,35 @@ except ImportError:
     print(json.dumps({"error": "pytesseract not installed. Run: pip install pytesseract Pillow"}))
     sys.exit(1)
 
+if sys.platform == "win32":
+    for p in [
+        r"C:\Program Files\Tesseract-OCR\tesseract.exe",
+        r"C:\Program Files (x86)\Tesseract-OCR\tesseract.exe",
+    ]:
+        if os.path.isfile(p):
+            pytesseract.pytesseract.tesseract_cmd = p
+            break
 
-MAX_DIMENSION = 2400  # cap before OCR to avoid Tesseract crashes on large photos
 
-def cap_image(img):
-    """Downscale if either dimension exceeds MAX_DIMENSION, preserving aspect ratio."""
+def preprocess(img):
     w, h = img.size
-    if w <= MAX_DIMENSION and h <= MAX_DIMENSION:
-        return img
-    ratio = min(MAX_DIMENSION / w, MAX_DIMENSION / h)
-    return img.resize((int(w * ratio), int(h * ratio)), Image.LANCZOS)
-
-def preprocess(img, contrast=1.5, scale=2):
-    """Prepare image for OCR"""
-    img = cap_image(img)
-    if scale > 1:
-        img = img.resize(
-            (img.width * scale, img.height * scale),
-            Image.NEAREST,
-        )
+    # Downscale large images to max 1200px on longest side
+    max_dim = 1200
+    if w > max_dim or h > max_dim:
+        ratio = min(max_dim / w, max_dim / h)
+        img = img.resize((int(w * ratio), int(h * ratio)), Image.LANCZOS)
     img = img.convert("L")
     img = img.filter(ImageFilter.SHARPEN)
-    img = ImageEnhance.Contrast(img).enhance(contrast)
+    img = ImageEnhance.Contrast(img).enhance(1.5)
     return img
 
 
 def clean_arabic(text):
-    """Strip Latin characters and digits"""
-    text = re.sub(r"[A-Za-z0-9\u200e\u200f\u202a-\u202e]", "", text)
+    text = re.sub(r"[A-Za-z0-9‎‏‪-‮]", "", text)
     return " ".join(text.split())
 
 
 def find_line(lines, keyword):
-    """Find first line containing keyword"""
     for line in lines:
         if keyword in line:
             return line
@@ -56,23 +55,19 @@ def find_line(lines, keyword):
 
 
 def after_colon(text):
-    """Extract text after colon"""
     if ":" in text:
         return text.split(":", 1)[1].strip()
     return text.strip()
 
 
 def extract_fields(raw_text):
-    """Extract name, file number, and department from OCR text"""
     lines = [ln.strip() for ln in raw_text.splitlines() if ln.strip()]
 
-    # Extract Name (الاسم)
     name = ""
     line = find_line(lines, "الاسم")
     if line:
         name = clean_arabic(after_colon(line))
 
-    # Extract File Number (رقم الملف)
     file_number = ""
     for kw in ("رقم الملف", "رقم"):
         line = find_line(lines, kw)
@@ -82,7 +77,14 @@ def extract_fields(raw_text):
                 file_number = nums[0]
                 break
 
-    # Extract Department (القسم)
+    known_departments = [
+        "علم البيانات",
+        "الإعلان والاتصال التسويقي",
+        "صحافة وعلوم الإعلام",
+        "علاقات عامة واتصال المؤسسات",
+        "إدارة المعلومات",
+    ]
+
     department = ""
     for kw in ("القسم", "الكلية", "الفرع", "الاختصاص"):
         line = find_line(lines, kw)
@@ -90,30 +92,45 @@ def extract_fields(raw_text):
             department = clean_arabic(after_colon(line))
             break
 
-    # Fallback: look for "علم" (common in department names)
     if not department:
         for ln in lines:
             if "علم" in ln and "الاسم" not in ln:
                 department = clean_arabic(ln.replace(":", " "))
                 break
 
-    # Resolve partial reads against known departments.
-    # Tesseract may only read the first word (e.g. "علم" instead of
-    # "علم البيانات").  Match partial text to the full name.
+    # Fallback: search for any known department name directly in the full text
+    if not department:
+        full_text = " ".join(lines)
+        for dept in known_departments:
+            if dept in full_text:
+                department = dept
+                break
+        # Try partial keyword matches (Tesseract may read fragments)
+        if not department:
+            dept_fragments = ["بيانات", "إعلان", "صحافة", "إعلام", "علاقات", "معلومات", "اتصال"]
+            for i, frag in enumerate(dept_fragments):
+                if frag in full_text:
+                    # Map fragment to full department name
+                    frag_map = {
+                        "بيانات": "علم البيانات",
+                        "إعلان": "الإعلان والاتصال التسويقي",
+                        "صحافة": "صحافة وعلوم الإعلام",
+                        "إعلام": "صحافة وعلوم الإعلام",
+                        "علاقات": "علاقات عامة واتصال المؤسسات",
+                        "معلومات": "إدارة المعلومات",
+                        "اتصال": "الإعلان والاتصال التسويقي",
+                    }
+                    department = frag_map.get(frag, "")
+                    if department:
+                        break
+
+    # Resolve partial reads to full department name
     if department:
-        known_departments = [
-            "علم البيانات",
-            "الإعلان والاتصال التسويقي",
-            "صحافة وعلوم الإعلام",
-            "علاقات عامة واتصال المؤسسات",
-            "إدارة المعلومات",
-        ]
         for full_name in known_departments:
             if department in full_name and department != full_name:
                 department = full_name
                 break
 
-    # Split full name into first / father's / family parts
     first_name = ""
     fathers_name = ""
     family_name = ""
@@ -140,47 +157,35 @@ def extract_fields(raw_text):
 
 
 def process_image(image_path):
-    """Process ID card image and extract fields"""
     if not os.path.isfile(image_path):
         return {"error": f"File not found: {image_path}"}
 
     try:
         raw_img = Image.open(image_path)
+        img = preprocess(raw_img)
 
-        # Try multiple preprocessing configurations
-        configs = [
-            (1.5, 1),  # standard
-            (1.5, 2),  # 2x upscale
-            (2.0, 3),  # 3x high contrast
-        ]
+        # Single pass — PSM 6 (uniform block of text) is fastest and works well for ID cards
+        raw_text = pytesseract.image_to_string(
+            img,
+            lang="ara+eng",
+            config="--psm 6"
+        )
 
-        merged = {}
+        fields = extract_fields(raw_text)
 
-        for contrast, scale in configs:
-            img = preprocess(raw_img, contrast=contrast, scale=scale)
-
-            # Run OCR with Arabic + English
-            raw_text = pytesseract.image_to_string(
+        # If name is still empty, try PSM 4 (column of variable-size text) as fallback
+        if not fields.get("name"):
+            raw_text2 = pytesseract.image_to_string(
                 img,
                 lang="ara+eng",
                 config="--psm 4"
             )
+            fields2 = extract_fields(raw_text2)
+            for key, val in fields2.items():
+                if val and not fields.get(key):
+                    fields[key] = val
 
-            fields = extract_fields(raw_text)
-
-            # Merge non-empty values
-            if not merged:
-                merged = {k: "" for k in fields}
-
-            for key, val in fields.items():
-                if val and not merged.get(key):
-                    merged[key] = val
-
-            # Stop if all fields are filled
-            if all(merged.get(k) for k in fields):
-                break
-
-        return merged
+        return fields
 
     except Exception as e:
         return {"error": str(e)}

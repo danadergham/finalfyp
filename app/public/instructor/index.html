@@ -36,154 +36,115 @@
 
     /* Sidebar */
     .sidebar {
-      width: 64px;
+      width: 72px;
       display: flex;
       flex-direction: column;
-      padding: 16px 0;
-      transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      padding: 8px 0;
       flex-shrink: 0;
       position: relative;
-      box-shadow: 2px 0 8px rgba(0, 0, 0, 0.05);
-    }
-
-    .sidebar.open {
-      width: 220px;
     }
 
     .sidebar-header {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 0 0 16px;
       justify-content: center;
-      margin-bottom: 12px;
-    }
-
-    .sidebar.open .sidebar-header {
-      padding: 0 18px 16px;
-      justify-content: flex-start;
+      padding: 8px 0 12px;
+      margin-bottom: 4px;
     }
 
     .logo {
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
       display: flex;
       align-items: center;
       justify-content: center;
       color: #fff;
       font-weight: 700;
-      font-size: 14px;
+      font-size: 13px;
       flex-shrink: 0;
-      box-shadow: 0 4px 12px rgba(216, 32, 24, 0.25);
     }
 
     .logo-text {
-      font-size: 15px;
-      font-weight: 700;
       display: none;
-    }
-
-    .sidebar.open .logo-text {
-      display: block;
     }
 
     .nav-items {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 2px;
     }
 
     .nav-item {
       display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 12px;
-      padding: 10px 0;
       justify-content: center;
+      gap: 2px;
+      padding: 8px 0;
       background: transparent;
       border: none;
-      border-radius: 10px;
+      border-radius: 0;
       cursor: pointer;
-      font-size: 13px;
-      margin: 0 8px;
-      min-height: 44px;
-      width: 44px;
-      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      font-size: 10px;
+      font-weight: 500;
+      min-height: 48px;
+      width: 100%;
+      transition: all 0.15s;
       position: relative;
       font-family: 'Cairo', sans-serif;
     }
 
-    .sidebar.open .nav-item {
-      padding: 10px 16px;
-      justify-content: flex-start;
-      width: calc(100% - 16px);
+    .nav-item.active::before {
+      content: '';
+      position: absolute;
+      top: 8px;
+      bottom: 8px;
+      left: 0;
+      width: 3px;
+      border-radius: 0 3px 3px 0;
+      background: var(--active-color);
+    }
+
+    [dir="rtl"] .nav-item.active::before {
+      left: auto;
+      right: 0;
+      border-radius: 3px 0 0 3px;
     }
 
     .nav-item.active {
-      font-weight: 600;
-      box-shadow: 0 2px 8px rgba(216, 32, 24, 0.15);
+      font-weight: 700;
     }
 
     .nav-item:hover:not(.active) {
-      transform: translateX(2px);
-    }
-
-    [dir="rtl"] .nav-item:hover:not(.active) {
-      transform: translateX(-2px);
+      opacity: 0.8;
     }
 
     .nav-item span {
-      display: none;
-    }
-
-    .sidebar.open .nav-item span {
-      display: inline;
+      display: block;
+      line-height: 1.2;
     }
 
     .nav-badge {
-      font-size: 9px;
+      font-size: 8px;
       font-weight: 700;
-      border-radius: 10px;
-      padding: 2px 6px;
-      min-width: 18px;
+      border-radius: 8px;
+      padding: 1px 4px;
+      min-width: 14px;
       text-align: center;
       position: absolute;
       top: 4px;
+      right: 12px;
     }
 
-    .sidebar.open .nav-badge {
-      position: static;
-      margin-left: auto;
-    }
-
-    .sidebar[dir="rtl"].open .nav-badge {
-      margin-left: 0;
-      margin-right: auto;
-    }
-
-    .toggle-btn {
-      position: absolute;
-      top: 60px;
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      padding: 0;
-      z-index: 10;
-      transition: all 0.2s;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-    }
-
-    .toggle-btn:hover {
-      transform: scale(1.1);
+    [dir="rtl"] .nav-badge {
+      right: auto;
+      left: 12px;
     }
 
     .sidebar-footer {
       margin-top: auto;
-      padding-top: 12px;
+      padding-top: 8px;
     }
 
     /* Main content */
@@ -2512,7 +2473,7 @@
           <div class="stats-row">
             <div class="welcome-text" style="color: ${c.t2};">
               <span class="welcome-label" style="color: ${c.t3};">${esc(t('welcome'))}</span>
-              <span class="welcome-name" style="color: ${c.t1};">${esc(window.currentUser?.name || t('instructorName'))}</span>
+              <span class="welcome-name" style="color: ${c.t1};">${esc((window.currentUser?.name || t('instructorName')).split(' ')[0])}</span>
             </div>
             ${[
               {v:COURSES.length, l:t('myCourses'), icon:"BookOpen", bg:c.rBg, cl:c.rT},
@@ -2716,11 +2677,10 @@
 
       app.innerHTML = `
         <!-- Sidebar -->
-        <div class="sidebar ${state.sbOpen ? 'open' : ''}" dir="${rtl ? 'rtl' : 'ltr'}"
+        <div class="sidebar" dir="${rtl ? 'rtl' : 'ltr'}"
           style="background: ${c.sb}; border-${rtl ? 'left' : 'right'}: 1px solid ${c.brd};">
-          <div class="sidebar-header" style="border-bottom: 1px solid ${c.brd};">
-            <div class="logo" style="background: ${c.red};">LU</div>
-            <span class="logo-text" style="color: ${c.t1};">LUScheduler</span>
+          <div class="sidebar-header">
+            <div class="logo"><svg width="26" height="29" viewBox="0 0 80 90" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="18" height="18" rx="4" fill="#DA251C"/><rect x="0" y="24" width="18" height="18" rx="4" fill="#DA251C"/><rect x="0" y="48" width="18" height="18" rx="4" fill="#DA251C"/><rect x="0" y="72" width="80" height="18" rx="4" fill="#DA251C"/><rect x="24" y="0" width="46" height="18" rx="4" fill="#F4A8A4"/><rect x="24" y="24" width="30" height="18" rx="4" fill="#F4A8A4"/><rect x="24" y="48" width="38" height="18" rx="4" fill="#F4A8A4"/></svg></div>
           </div>
           <div class="nav-items">
             ${[
@@ -2736,7 +2696,7 @@
               const active = state.activeNav === k;
               return `
                 <button class="nav-item ${active ? 'active' : ''}"
-                  style="background: ${active ? c.rBg : 'transparent'}; color: ${active ? c.rT : c.t3};"
+                  style="color: ${active ? c.rT : c.t3}; ${active ? `--active-color: ${c.red};` : ''}"
                   onclick="setActiveNav('${k}')">
                   ${icons[icon].replace('width="24"', 'width="20"').replace('height="24"', 'height="20"')}
                   <span>${esc(t(k))}</span>
@@ -2744,13 +2704,9 @@
               `;
             }).join('')}
           </div>
-          <button class="toggle-btn" style="background: ${c.card}; border: 1px solid ${c.brd}; color: ${c.t3}; ${rtl ? 'left' : 'right'}: -14px;"
-            onclick="toggleSidebar()">
-            ${state.sbOpen ? (rtl ? icons.ChevronRight : icons.ChevronLeft) : (rtl ? icons.ChevronLeft : icons.ChevronRight)}
-          </button>
-          <div class="sidebar-footer" style="border-top: 1px solid ${c.brd};">
+          <div class="sidebar-footer">
             ${[{k:"settings", icon:"Settings"}, {k:"logout", icon:"LogOut"}].map(({k, icon}) => `
-              <button class="nav-item" style="color: ${c.t3}; min-height: 40px;" ${k === 'logout' ? 'onclick="logout()"' : ''}>
+              <button class="nav-item" style="color: ${c.t3}; min-height: 44px;" ${k === 'logout' ? 'onclick="logout()"' : ''}>
                 ${icons[icon].replace('width="24"', 'width="18"').replace('height="24"', 'height="18"')}
                 <span>${t(k)}</span>
               </button>
@@ -2761,24 +2717,24 @@
         <!-- Main Content -->
         <div class="main-content">
           <!-- Top Bar -->
-          <div class="topbar" style="background: ${c.card}; border-bottom: 1px solid ${c.brd};">
+          <div class="topbar" style="background: #F9E0DE; border-bottom: 1px solid #F0CDCA;">
             <div class="search-box" style="background: ${state.dark ? '#1A1F2E' : '#F4F5F7'}; border: 1px solid ${c.brd};">
               ${icons.Search.replace('width="24"', 'width="16"').replace('height="24"', 'height="16"').replace('stroke="currentColor"', `stroke="${c.t3}"`)}
               <input placeholder="${t('search')}" dir="${rtl ? 'rtl' : 'ltr'}" style="color: ${c.t1};">
             </div>
             <div class="topbar-actions">
-              <button class="pill-btn" style="border: 2px solid ${c.brd}; color: ${c.t2};" onclick="toggleLang()">
+              <button class="pill-btn" style="border: 1px solid ${c.brd}; color: ${c.t2}; background: ${state.dark ? '#1A1F2E' : '#F4F5F7'};" onclick="toggleLang()">
                 ${icons.Globe.replace('width="24"', 'width="14"').replace('height="24"', 'height="14"')}
                 ${state.lang === 'en' ? 'عربي' : 'EN'}
               </button>
-              <button class="icon-btn" style="border: 2px solid ${c.brd}; color: ${c.t2};" onclick="toggleDark()">
+              <button class="icon-btn" style="border: 1px solid ${c.brd}; color: ${c.t2}; background: ${state.dark ? '#1A1F2E' : '#F4F5F7'};" onclick="toggleDark()">
                 ${state.dark ? icons.Sun.replace('width="24"', 'width="18"').replace('height="24"', 'height="18"') : icons.Moon.replace('width="24"', 'width="18"').replace('height="24"', 'height="18"')}
               </button>
-              <button class="icon-btn" style="border: 2px solid ${c.brd}; color: ${c.t2};">
+              <button class="icon-btn" style="border: 1px solid ${c.brd}; color: ${c.t2}; background: ${state.dark ? '#1A1F2E' : '#F4F5F7'};">
                 ${icons.Bell.replace('width="24"', 'width="18"').replace('height="24"', 'height="18"')}
                 <span style="position: absolute; top: -4px; right: -4px; width: 18px; height: 18px; border-radius: 50%; background: ${c.red}; color: #fff; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(216, 32, 24, 0.4);">3</span>
               </button>
-              <div class="user-profile" style="border: 2px solid ${c.brd};">
+              <div class="user-profile" style="border: 1px solid ${c.brd}; background: ${state.dark ? '#1A1F2E' : '#F4F5F7'};">
                 <div class="user-avatar" style="background: ${c.red};">${rtl ? 'سم' : 'SM'}</div>
                 <div style="display: flex; flex-direction: column;">
                   <span class="user-name" style="color: ${c.t1};">${esc(window.currentUser?.name || t('instructorName'))}</span>

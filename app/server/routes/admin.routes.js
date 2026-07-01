@@ -6,15 +6,21 @@ import {
   createAnnouncement,
   createCourse,
   createEvent,
+  createInstructor,
   createRoom,
   createSection,
   createUser,
+  deleteCourse,
+  deleteInstructor,
   generateSchedule,
   getAdminDashboard,
   getSentimentAnalytics,
   listAnnouncements,
   listAuditLogs,
   listCourses,
+  listInstructorCourses,
+  listMajorCourses,
+  updateMajorCourse,
   listEvents,
   listRegistrations,
   listResources,
@@ -27,6 +33,7 @@ import {
   updateRegistration,
   updateResource,
   updateRoom,
+  updateInstructor,
   updateSection,
   updateUser,
 } from '../services/admin.service.js';
@@ -55,8 +62,27 @@ function parseUserPayload(body) {
     nameAr: requireString(body.nameAr, 'nameAr', { max: 255 }),
     email: requireEmail(body.email, 'email'),
     role: requireEnum(body.role, 'role', ['student', 'instructor', 'admin']),
-    department: requireString(body.department, 'department', { max: 50 }),
+    department: requireString(body.department, 'department', { max: 150 }),
     active: body.active === undefined ? true : requireBoolean(body.active, 'active'),
+  };
+}
+
+function parseInstructorPayload(body) {
+  return {
+    nameEn: requireString(body.nameEn, 'nameEn', { max: 255 }),
+    nameAr: requireString(body.nameAr, 'nameAr', { max: 255 }),
+    email: requireEmail(body.email, 'email'),
+    department: requireString(body.department, 'department', { max: 150 }),
+    title: requireEnum(body.title, 'title', ['doctor', 'instructor']),
+  };
+}
+
+function parseInstructorUpdatePayload(body) {
+  return {
+    nameEn: requireString(body.nameEn, 'nameEn', { max: 255 }),
+    nameAr: requireString(body.nameAr, 'nameAr', { max: 255 }),
+    email: requireEmail(body.email, 'email'),
+    department: requireString(body.department, 'department', { max: 150 }),
   };
 }
 
@@ -66,8 +92,11 @@ function parseCoursePayload(body) {
     nameEn: requireString(body.nameEn, 'nameEn', { max: 255 }),
     nameAr: requireString(body.nameAr, 'nameAr', { max: 255 }),
     credits: requirePositiveInteger(body.credits, 'credits'),
+    semester: body.semester ? requireInteger(body.semester, 'semester') : 1,
+    courseType: body.courseType ? requireEnum(body.courseType, 'courseType', ['Major', 'Elective', 'General']) : 'Major',
+    sessionsPerWeek: body.sessionsPerWeek ? requireInteger(body.sessionsPerWeek, 'sessionsPerWeek') : 0,
     department: requireString(body.department, 'department', { max: 50 }),
-    roomTypeRequired: requireEnum(body.roomTypeRequired, 'roomTypeRequired', ['lecture', 'lab', 'amphitheater']),
+    roomTypeRequired: requireEnum(body.roomTypeRequired, 'roomTypeRequired', ['lecture', 'lab', 'studio']),
     active: body.active === undefined ? true : requireBoolean(body.active, 'active'),
   };
 }
@@ -76,9 +105,9 @@ function parseRoomPayload(body) {
   return {
     name: requireString(body.name, 'name', { max: 50 }),
     capacity: requirePositiveInteger(body.capacity, 'capacity'),
-    type: requireEnum(body.type, 'type', ['lecture', 'lab', 'amphitheater']),
+    type: requireEnum(body.type, 'type', ['lecture', 'lab', 'studio']),
     equipment: Array.isArray(body.equipment) ? body.equipment.map(String) : [],
-    status: requireEnum(body.status, 'status', ['available', 'maintenance', 'inactive']),
+    status: requireEnum(body.status, 'status', ['available', 'unavailable']),
   };
 }
 
@@ -134,10 +163,29 @@ adminRouter.get('/sentiment', (_req, res) => res.json(getSentimentAnalytics()));
 adminRouter.get('/users', (_req, res) => res.json({ users: listUsers() }));
 adminRouter.post('/users', asyncHandler(async (req, res) => res.status(201).json(createUser(req.user.id, parseUserPayload(req.body)))));
 adminRouter.patch('/users/:id', asyncHandler(async (req, res) => res.json(updateUser(req.user.id, requireInteger(req.params.id, 'id'), parseUserPayload(req.body)))));
+adminRouter.post('/instructors', asyncHandler(async (req, res) => res.status(201).json(await createInstructor(req.user.id, parseInstructorPayload(req.body)))));
+adminRouter.delete('/instructors/:id', asyncHandler(async (req, res) => res.json(deleteInstructor(req.user.id, requireInteger(req.params.id, 'id')))));
+adminRouter.patch('/instructors/:id', asyncHandler(async (req, res) => res.json(await updateInstructor(req.user.id, requireInteger(req.params.id, 'id'), parseInstructorUpdatePayload(req.body)))));
 
 adminRouter.get('/courses', (_req, res) => res.json({ courses: listCourses() }));
-adminRouter.post('/courses', asyncHandler(async (req, res) => res.status(201).json(createCourse(req.user.id, parseCoursePayload(req.body)))));
+adminRouter.get('/instructor-courses', (_req, res) => res.json({ instructorCourses: listInstructorCourses() }));
+adminRouter.get('/major-courses', (_req, res) => res.json({ majorCourses: listMajorCourses() }));
+adminRouter.patch('/major-courses/:id', asyncHandler(async (req, res) => {
+  const payload = parseCoursePayload(req.body);
+  if (Array.isArray(req.body.instructorIds)) {
+    payload.instructorIds = req.body.instructorIds.map((value) => requireInteger(value, 'instructorIds[]'));
+  }
+  res.json(updateMajorCourse(req.user.id, requireInteger(req.params.id, 'id'), payload));
+}));
+adminRouter.post('/courses', asyncHandler(async (req, res) => {
+  const payload = parseCoursePayload(req.body);
+  if (Array.isArray(req.body.instructorIds)) {
+    payload.instructorIds = req.body.instructorIds.map((value) => requireInteger(value, 'instructorIds[]'));
+  }
+  res.status(201).json(createCourse(req.user.id, payload));
+}));
 adminRouter.patch('/courses/:id', asyncHandler(async (req, res) => res.json(updateCourse(req.user.id, requireInteger(req.params.id, 'id'), parseCoursePayload(req.body)))));
+adminRouter.delete('/courses/:id', asyncHandler(async (req, res) => res.json(deleteCourse(req.user.id, requireInteger(req.params.id, 'id')))));
 
 adminRouter.get('/rooms', (_req, res) => res.json({ rooms: listRooms() }));
 adminRouter.post('/rooms', asyncHandler(async (req, res) => res.status(201).json(createRoom(req.user.id, parseRoomPayload(req.body)))));

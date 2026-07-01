@@ -27,6 +27,7 @@
 --shdw:0 2px 8px rgba(0,0,0,0.2);
 }
 *{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;overflow:hidden;}
 body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--t1);height:100vh;scroll-behavior:smooth;transition:background .3s,color .3s;}
 ::-webkit-scrollbar{width:5px;height:5px;}
 ::-webkit-scrollbar-track{background:transparent;}
@@ -34,34 +35,24 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--t1);height:
 ::-webkit-scrollbar-thumb:hover{background:var(--t3);}
 
 /* SIDEBAR */
-.sidebar{position:fixed;top:0;left:0;width:64px;height:100vh;background:var(--sidebar);border-right:1px solid var(--brd);z-index:100;transition:width .25s ease,box-shadow .25s;display:flex;flex-direction:column;box-shadow:2px 0 8px rgba(0,0,0,0.05);overflow:hidden;}
-.sidebar.open{width:220px;}
-[dir="rtl"] .sidebar{left:auto;right:0;border-right:none;border-left:1px solid var(--brd);box-shadow:-2px 0 8px rgba(0,0,0,0.05);}
-.sb-logo{display:flex;align-items:center;gap:10px;padding:16px;height:72px;border-bottom:1px solid var(--brd-l);flex-shrink:0;cursor:pointer;}
+.sidebar{position:fixed;top:0;left:0;width:72px;height:100vh;background:var(--sidebar);border-right:1px solid var(--brd);z-index:100;display:flex;flex-direction:column;overflow:hidden;}
+[dir="rtl"] .sidebar{left:auto;right:0;border-right:none;border-left:1px solid var(--brd);}
+.sb-logo{display:flex;align-items:center;justify-content:center;padding:16px 0;height:72px;flex-shrink:0;}
 .sb-logo svg{width:32px;height:32px;flex-shrink:0;}
-.sb-logo span{font-size:14px;font-weight:700;color:var(--t1);white-space:nowrap;opacity:0;transition:opacity .2s;}
-.sidebar.open .sb-logo span{opacity:1;}
-.sb-nav{flex:1;overflow-y:auto;padding:8px 0;}
-.sb-item{display:flex;align-items:center;gap:12px;padding:10px 20px;cursor:pointer;color:var(--t2);transition:all .15s;border-radius:0;position:relative;white-space:nowrap;}
-.sb-item:hover{color:var(--t1);transform:translateX(2px);}
-[dir="rtl"] .sb-item:hover{transform:translateX(-2px);}
-.sb-item.active{background:var(--red-bg);color:var(--red-t);box-shadow:inset 3px 0 0 var(--red);}
-[dir="rtl"] .sb-item.active{box-shadow:inset -3px 0 0 var(--red);}
+.sb-logo span{display:none;}
+.sb-nav{flex:1;overflow-y:auto;padding:8px 0;display:flex;flex-direction:column;gap:2px;}
+.sb-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 0;cursor:pointer;color:var(--t2);transition:all .15s;border-radius:0;position:relative;white-space:nowrap;min-height:48px;}
+.sb-item:hover{opacity:0.8;}
+.sb-item.active{color:var(--red-t);font-weight:700;}
+.sb-item.active::before{content:'';position:absolute;top:8px;bottom:8px;left:0;width:3px;border-radius:0 3px 3px 0;background:var(--red);}
+[dir="rtl"] .sb-item.active::before{left:auto;right:0;border-radius:3px 0 0 3px;}
 .sb-item svg{width:20px;height:20px;flex-shrink:0;}
-.sb-item span{font-size:13px;font-weight:500;opacity:0;transition:opacity .2s;}
-.sidebar.open .sb-item span{opacity:1;}
+.sb-item span{font-size:10px;font-weight:500;opacity:1;line-height:1.2;}
 .sb-sep{height:1px;background:var(--brd-l);margin:8px 16px;}
-.sb-toggle{position:absolute;top:50%;right:-14px;width:28px;height:28px;border-radius:50%;background:var(--card);border:1px solid var(--brd);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:101;transition:transform .25s,background .15s;box-shadow:var(--shdw);}
-[dir="rtl"] .sb-toggle{right:auto;left:-14px;}
-.sb-toggle:hover{background:var(--red-bg);}
-.sb-toggle svg{width:16px;height:16px;color:var(--t2);transition:transform .25s;}
-.sidebar.open .sb-toggle svg{transform:rotate(180deg);}
 
 /* TOPBAR */
-.topbar{position:fixed;top:0;left:64px;right:0;height:72px;background:var(--card);border-bottom:1px solid var(--brd);display:flex;align-items:center;padding:0 24px;gap:12px;z-index:90;box-shadow:0 1px 4px rgba(0,0,0,0.03);transition:left .25s,right .25s;}
-.sidebar.open~.main-wrap .topbar{left:220px;}
-[dir="rtl"] .topbar{left:0;right:64px;}
-[dir="rtl"] .sidebar.open~.main-wrap .topbar{right:220px;left:0;}
+.topbar{position:fixed;top:0;left:72px;right:0;height:72px;background:#F9E0DE;border-bottom:1px solid #F0CDCA;display:flex;align-items:center;padding:0 24px;gap:12px;z-index:90;box-shadow:0 1px 4px rgba(0,0,0,0.03);}
+[dir="rtl"] .topbar{left:0;right:72px;}
 .search-box{position:relative;flex:0 1 320px;}
 .search-box input{width:100%;height:40px;border:1px solid var(--brd);border-radius:10px;padding:0 12px 0 36px;background:var(--input-bg);color:var(--t1);font-family:inherit;font-size:13px;outline:none;transition:border-color .2s,box-shadow .2s;}
 [dir="rtl"] .search-box input{padding:0 36px 0 12px;}
@@ -69,27 +60,25 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--t1);height:
 .search-box svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--t3);pointer-events:none;}
 [dir="rtl"] .search-box svg{left:auto;right:10px;}
 .tb-spacer{flex:1;}
-.pill-btn{padding:8px 14px;border-radius:20px;border:2px solid var(--brd);background:transparent;color:var(--t2);font-family:inherit;font-size:12px;font-weight:600;letter-spacing:.02em;cursor:pointer;transition:all .15s;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;}
+.pill-btn{padding:8px 14px;border-radius:20px;border:1px solid var(--brd);background:var(--input-bg);color:var(--t2);font-family:inherit;font-size:12px;font-weight:600;letter-spacing:.02em;cursor:pointer;transition:all .15s;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;}
 .pill-btn:hover{transform:translateY(-1px);border-color:var(--t3);}
 .pill-btn.active,.pill-btn.red{border-color:var(--red);background:var(--red-bg);color:var(--red-t);}
 .pill-btn.grn{border-color:var(--grn);background:var(--grn-bg);color:var(--grn-t);}
 .pill-btn.blu{border-color:var(--blu);background:var(--blu-bg);color:var(--blu-t);}
 .pill-btn.wrn{border-color:var(--wrn);background:var(--wrn-bg);color:var(--wrn-t);}
-.icon-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--brd);background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s;color:var(--t2);position:relative;}
+.icon-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--brd);background:var(--input-bg);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s;color:var(--t2);position:relative;}
 .icon-btn:hover{transform:scale(1.05);background:var(--input-bg);}
 .icon-btn svg{width:18px;height:18px;}
 .notif-dot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--red);}
-.user-chip{display:flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;border-radius:20px;border:1px solid var(--brd);cursor:pointer;transition:background .15s;}
+.user-chip{display:flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;border-radius:20px;border:1px solid var(--brd);background:var(--input-bg);cursor:pointer;transition:background .15s;}
 .user-chip:hover{background:var(--input-bg);}
 .user-avatar{width:32px;height:32px;border-radius:50%;background:var(--red);display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;}
 .user-chip span{font-size:12px;font-weight:600;color:var(--t1);}
 
 /* MAIN CONTENT */
-.main-wrap{margin-left:64px;height:100vh;transition:margin .25s;}
-.sidebar.open~.main-wrap{margin-left:220px;}
-[dir="rtl"] .main-wrap{margin-left:0;margin-right:64px;}
-[dir="rtl"] .sidebar.open~.main-wrap{margin-right:220px;margin-left:0;}
-.panel-area{margin-top:72px;height:calc(100vh - 72px);overflow-y:auto;padding:16px;background:var(--bg);scroll-behavior:smooth;}
+.main-wrap{margin-left:72px;height:100vh;}
+[dir="rtl"] .main-wrap{margin-left:0;margin-right:72px;}
+.panel-area{margin-top:72px;height:calc(100vh - 72px);overflow:hidden;padding:16px;background:var(--bg);scroll-behavior:smooth;}
 
 /* CARDS */
 .card{background:var(--card);border:1px solid var(--brd);border-radius:14px;padding:16px 20px;box-shadow:var(--shdw);transition:background .3s,border-color .3s;}
@@ -144,7 +133,7 @@ select.form-input{cursor:pointer;appearance:auto;}
 /* MODAL */
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:200;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;}
 .modal-overlay.show{opacity:1;pointer-events:auto;}
-.modal{background:var(--card);border-radius:16px;padding:24px;width:90%;max-width:480px;box-shadow:0 12px 40px rgba(0,0,0,0.15);transform:scale(0.95);transition:transform .2s;}
+.modal{background:var(--card);border-radius:16px;padding:24px;width:90%;max-width:480px;max-height:85vh;overflow-y:auto;box-shadow:0 12px 40px rgba(0,0,0,0.15);transform:scale(0.95);transition:transform .2s;}
 .modal-overlay.show .modal{transform:scale(1);}
 .modal-title{font-size:16px;font-weight:700;margin-bottom:16px;}
 .modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;}
@@ -245,6 +234,7 @@ const I={
   rooms:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/></svg>`,
   courses:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`,
   instructors:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+  students:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3l10 4 10-4"/><path d="M2 3v8l10 4 10-4V3"/><path d="M12 15v6"/><path d="M2 11v4l10 4 10-4v-4"/></svg>`,
   analytics:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>`,
   sentiment:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a9 9 0 0 0-9 9c0 3.1 1.5 5.7 3.8 7.3A5 5 0 0 0 12 22a5 5 0 0 0 5.2-3.7A9 9 0 0 0 12 2z"/><path d="M12 2v8l4-2"/></svg>`,
   announcements:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 13v-2z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>`,
@@ -269,6 +259,7 @@ const I={
   play:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>`,
   download:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
   upload:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>`,
+  chevronDown:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`,
 };
 const icon=(n,s=20)=>`<span style="display:inline-flex;width:${s}px;height:${s}px">${I[n]||''}</span>`;
 
@@ -295,14 +286,15 @@ conflictsFound:"Conflicts found",conflictReport:"Conflict Report",
 schedConflictFree:"Schedule is conflict-free",aiSuggestion:"AI Suggestion",applyFix:"Apply Fix",
 ignore:"Ignore",mon:"Mon",tue:"Tue",wed:"Wed",thu:"Thu",fri:"Fri",
 daily:"Daily",weekly:"Weekly",time:"Time",course:"Course",room:"Room",noClasses:"No classes scheduled",
+teachingSchedule:"Teaching Schedule",noSectionsScheduled:"No sections scheduled yet for this instructor.",day:"Day",
 addRoom:"Add Room",equipment:"Equipment",capacity:"Capacity",type:"Type",status:"Status",
-roomName:"Room Name",lecture:"Lecture",lab:"Lab",amphitheater:"Amphitheater",
+roomName:"Room Name",lecture:"Lecture",lab:"Lab",studio:"Studio",
 projector:"Projector",whiteboard:"Whiteboard",computers:"Computers",audio:"Audio System",
 available:"Available",occupied:"Occupied",save:"Save",cancel:"Cancel",
 roomUtilization:"Room Utilization",addCourse:"Add Course",importCsv:"Import CSV",
-courseCode:"Course Code",courseName:"Course Name",credits:"Credits",sections:"Sections",
-roomType:"Room Type Required",enrollment:"Enrollment",active:"Active",inactive:"Inactive",
-edit:"Edit",deactivate:"Deactivate",nameEn:"Name (EN)",nameAr:"Name (AR)",
+courseCode:"Course Code",courseName:"Course Name",credits:"Credits",sections:"Sections",courseType:"Course Type",hoursPerWeek:"Sessions/Week",
+roomType:"Room Type Required",enrollment:"Enrollment",active:"Active",inactive:"Inactive",maintenance:"Maintenance",unavailable:"Not Available",
+edit:"Edit",deactivate:"Deactivate",remove:"Remove",nameEn:"Name (EN)",nameAr:"Name (AR)",
 addInstructor:"Add Instructor",courseLoad:"Course Load",workload:"Workload Distribution",
 availability:"Availability",preferred:"Preferred",unavailable:"Unavailable",assigned:"Assigned",
 analyticsDash:"Analytics",semesterFilter:"Semester",deptFilter:"Department",allSemesters:"All Semesters",
@@ -320,21 +312,21 @@ createNew:"Create New",title:"Title",body:"Body",targetAudience:"Target Audience
 allStudents:"All Students",csDept:"CS Department",instructorsOnly:"Instructors Only",
 everyone:"Everyone",publishDate:"Publish Date",publish:"Publish",saveDraft:"Save Draft",
 published:"Published",scheduled:"Scheduled",draft:"Draft",
-addUser:"Add User",roleFilter:"Filter by Role",allRoles:"All Roles",student:"Student",
+addUser:"Add User",addInstructor:"Add Instructor",roleFilter:"Filter by Role",allRoles:"All Roles",student:"Student",
+selectInstructors:"Select instructors",selectDepartments:"Select departments",title:"Title",doctor:"Doctor",instructorTitle:"Instructor",
 instructor:"Instructor",admin:"Admin",employee:"Employee",email:"Email",role:"Role",id:"ID",
 name:"Name",dateRange:"Date Range",userFilter:"User Filter",actionFilter:"Action",
 exportCsv:"Export CSV",category:"Category",
 fall2026:"Fall 2026",spring2027:"Spring 2027",
-computerScience:"Computer Science",mathematics:"Mathematics",engineering:"Engineering",
-seats:"seats",free:"Free",partiallyBooked:"Partial",fullyBooked:"Full",
+journalism:"Journalism",marketingAdv:"Marketing & Advertising",publicRelations:"Public Relations",dataScience:"Data Science",infoManagement:"Information Management",
+seats:"seats",free:"Free",partiallyBooked:"Partial",fullyBooked:"Full",occupied:"Occupied",availableNow:"Available now",occupiedNow:"Occupied now",
 selected:"Selected",noSelection:"Select a room to view its schedule",
 workloadChart:"Teaching Hours by Instructor",
 notifTitle:"Notifications",markRead:"Mark all read",
 prevPred:"+",neuPred:"0",negPred:"-",
 all:"All",
-roomSchedules:"Room Schedules",equipmentMgmt:"Equipment Management",issueReports:"Issue Reports",
-operational:"Operational",needsAttn:"Needs Attention",outOfSvc:"Out of Service",
-lastChecked:"Last Checked",classesToday:"classes today",freeNow:"Free Now",
+issueReports:"Issue Reports",
+classesToday:"classes today",freeNow:"Free Now",
 reportNew:"Report New",low:"Low",medium:"Medium",high:"High",critical:"Critical",
 inProgress:"In Progress",resolved:"Resolved",filedBy:"Filed by",
 addComment:"Add comment...",submitReport:"Submit Report",selectEquip:"Select Equipment",
@@ -362,14 +354,15 @@ conflictsFound:"تعارضات موجودة",conflictReport:"تقرير التع
 schedConflictFree:"الجدول خالٍ من التعارضات",aiSuggestion:"اقتراح الذكاء الاصطناعي",applyFix:"تطبيق الإصلاح",
 ignore:"تجاهل",mon:"الإثنين",tue:"الثلاثاء",wed:"الأربعاء",thu:"الخميس",fri:"الجمعة",
 daily:"يومي",weekly:"أسبوعي",time:"الوقت",course:"المادة",room:"القاعة",noClasses:"لا توجد حصص مجدولة",
+teachingSchedule:"جدول التدريس",noSectionsScheduled:"لا توجد شُعب مجدولة لهذا المدرّس بعد.",day:"اليوم",
 addRoom:"إضافة قاعة",equipment:"المعدات",capacity:"السعة",type:"النوع",status:"الحالة",
-roomName:"اسم القاعة",lecture:"محاضرة",lab:"مختبر",amphitheater:"مدرّج",
+roomName:"اسم القاعة",lecture:"محاضرة",lab:"مختبر",studio:"استوديو",
 projector:"جهاز عرض",whiteboard:"سبورة",computers:"حواسيب",audio:"نظام صوت",
 available:"متاحة",occupied:"مشغولة",save:"حفظ",cancel:"إلغاء",
 roomUtilization:"استخدام القاعات",addCourse:"إضافة مادة",importCsv:"استيراد CSV",
-courseCode:"رمز المادة",courseName:"اسم المادة",credits:"الساعات",sections:"الشُعب",
-roomType:"نوع القاعة المطلوب",enrollment:"التسجيل",active:"نشط",inactive:"غير نشط",
-edit:"تعديل",deactivate:"تعطيل",nameEn:"الاسم (EN)",nameAr:"الاسم (AR)",
+courseCode:"رمز المادة",courseName:"اسم المادة",credits:"الساعات",sections:"الشُعب",courseType:"نوع المادة",hoursPerWeek:"حصص/أسبوع",
+roomType:"نوع القاعة المطلوب",enrollment:"التسجيل",active:"نشط",inactive:"غير نشط",maintenance:"صيانة",unavailable:"غير متاحة",
+edit:"تعديل",deactivate:"تعطيل",remove:"إزالة",nameEn:"الاسم (EN)",nameAr:"الاسم (AR)",
 addInstructor:"إضافة مدرّس",courseLoad:"الحمل الدراسي",workload:"توزيع الحمل",
 availability:"التوفر",preferred:"مفضّل",unavailable:"غير متاح",assigned:"معيّن",
 analyticsDash:"التحليلات",semesterFilter:"الفصل",deptFilter:"القسم",allSemesters:"كل الفصول",
@@ -387,21 +380,21 @@ createNew:"إنشاء جديد",title:"العنوان",body:"المحتوى",tar
 allStudents:"جميع الطلاب",csDept:"قسم الحاسوب",instructorsOnly:"المدرّسون فقط",
 everyone:"الجميع",publishDate:"تاريخ النشر",publish:"نشر",saveDraft:"حفظ كمسودة",
 published:"منشور",scheduled:"مجدول",draft:"مسودة",
-addUser:"إضافة مستخدم",roleFilter:"تصفية حسب الدور",allRoles:"كل الأدوار",student:"طالب",
+addUser:"إضافة مستخدم",addInstructor:"إضافة مدرّس",roleFilter:"تصفية حسب الدور",allRoles:"كل الأدوار",student:"طالب",
+selectInstructors:"اختر المدرّسين",selectDepartments:"اختر الأقسام",title:"اللقب",doctor:"دكتور",instructorTitle:"أستاذ",
 instructor:"مدرّس",admin:"مدير",employee:"موظف",email:"البريد الإلكتروني",role:"الدور",id:"المعرّف",
 name:"الاسم",dateRange:"نطاق التاريخ",userFilter:"تصفية المستخدم",actionFilter:"الإجراء",
 exportCsv:"تصدير CSV",category:"الفئة",
 fall2026:"خريف 2026",spring2027:"ربيع 2027",
-computerScience:"علوم الحاسوب",mathematics:"الرياضيات",engineering:"الهندسة",
-seats:"مقعد",free:"متاح",partiallyBooked:"جزئي",fullyBooked:"مشغول",
+journalism:"الصحافة",marketingAdv:"التسويق والإعلان",publicRelations:"العلاقات العامة",dataScience:"علم البيانات",infoManagement:"إدارة المعلومات",
+seats:"مقعد",free:"متاح",partiallyBooked:"جزئي",fullyBooked:"مشغول",occupied:"مشغولة",availableNow:"متاحة الآن",occupiedNow:"مشغولة الآن",
 selected:"محدد",noSelection:"اختر قاعة لعرض جدولها",
 workloadChart:"ساعات التدريس حسب المدرّس",
 notifTitle:"الإشعارات",markRead:"تحديد الكل كمقروء",
 prevPred:"+",neuPred:"0",negPred:"-",
 all:"الكل",
-roomSchedules:"جداول القاعات",equipmentMgmt:"إدارة المعدات",issueReports:"بلاغات الأعطال",
-operational:"تعمل",needsAttn:"تحتاج صيانة",outOfSvc:"خارج الخدمة",
-lastChecked:"آخر فحص",classesToday:"حصص اليوم",freeNow:"متاحة الآن",
+issueReports:"بلاغات الأعطال",
+classesToday:"حصص اليوم",freeNow:"متاحة الآن",
 reportNew:"بلاغ جديد",low:"منخفضة",medium:"متوسطة",high:"عالية",critical:"حرجة",
 inProgress:"قيد المعالجة",resolved:"تم الحل",filedBy:"مقدم من",
 addComment:"أضف ملاحظة...",submitReport:"إرسال البلاغ",selectEquip:"اختر المعدات",
@@ -415,36 +408,28 @@ const isRTL=()=>lang==='ar';
 
 // ==================== MOCK DATA ====================
 let ROOMS=[
-{id:'B204',cap:60,type:'lecture',equip:['projector','whiteboard'],occ:[]},
-{id:'B310',cap:45,type:'lecture',equip:['projector','whiteboard'],occ:[]},
-{id:'A101',cap:120,type:'amphitheater',equip:['projector','audio'],occ:[]},
-{id:'Lab3',cap:30,type:'lab',equip:['computers','projector'],occ:[]},
-{id:'C105',cap:40,type:'lecture',equip:['whiteboard'],occ:[]},
-{id:'Lab1',cap:25,type:'lab',equip:['computers'],occ:[]},
-{id:'Lab2',cap:25,type:'lab',equip:['computers'],occ:[]},
-{id:'D201',cap:80,type:'lecture',equip:['projector','whiteboard','audio'],occ:[]},
+{id:'101',cap:30,type:'lecture',equip:['projector'],occ:[]},
+{id:'102',cap:30,type:'lecture',equip:['projector'],occ:[]},
+{id:'103',cap:30,type:'lecture',equip:['projector'],occ:[]},
+{id:'104',cap:30,type:'lecture',equip:['projector'],occ:[]},
+{id:'105',cap:30,type:'lecture',equip:[],occ:[]},
+{id:'106',cap:40,type:'lecture',equip:['projector'],occ:[]},
+{id:'201',cap:40,type:'lecture',equip:['projector'],occ:[]},
+{id:'202',cap:30,type:'lecture',equip:['projector'],occ:[]},
+{id:'203',cap:30,type:'lecture',equip:['projector'],occ:[]},
+{id:'204',cap:30,type:'lecture',equip:[],occ:[]},
+{id:'205',cap:30,type:'lecture',equip:['projector'],occ:[]},
+{id:'206',cap:40,type:'lecture',equip:['projector'],occ:[]},
+{id:'604',cap:30,type:'lecture',equip:['projector'],occ:[]},
+{id:'605',cap:30,type:'lecture',equip:['projector'],occ:[]},
+{id:'606',cap:25,type:'lecture',equip:['projector'],occ:[]},
+{id:'607',cap:50,type:'lecture',equip:['projector'],occ:[]},
+{id:'608',cap:50,type:'lecture',equip:['projector'],occ:[]},
+{id:'Computer Lab',cap:25,type:'lab',equip:['projector'],occ:[]},
+{id:'Farah Omar Lab',cap:25,type:'lab',equip:[],occ:[]},
+{id:'Studio',cap:25,type:'studio',equip:[],occ:[]},
 ];
 
-const EQUIP=[
-{id:1,item:"Projector",itemAr:"جهاز عرض",room:"B204",model:"Epson EB-X51",status:"ok",checked:"Jun 10",note:"Lamp 80%",noteAr:"المصباح 80%"},
-{id:2,item:"Whiteboard",itemAr:"لوح أبيض",room:"B204",model:"Wall 2m",status:"ok",checked:"Jun 10",note:"",noteAr:""},
-{id:3,item:"AC Unit",itemAr:"مكيف",room:"B204",model:"LG Dual Inverter",status:"attn",checked:"Jun 08",note:"Making noise",noteAr:"يصدر ضوضاء"},
-{id:4,item:"Speakers",itemAr:"مكبرات صوت",room:"B204",model:"JBL Control 25",status:"ok",checked:"Jun 10",note:"",noteAr:""},
-{id:5,item:"Projector",itemAr:"جهاز عرض",room:"B310",model:"Epson EB-X51",status:"ok",checked:"Jun 10",note:"",noteAr:""},
-{id:6,item:"Whiteboard",itemAr:"لوح أبيض",room:"B310",model:"Wall 1.5m",status:"ok",checked:"Jun 10",note:"",noteAr:""},
-{id:7,item:"30x Desktop PC",itemAr:"30 حاسوب مكتبي",room:"Lab3",model:"Dell OptiPlex 3090",status:"ok",checked:"Jun 05",note:"2 slow boot",noteAr:"2 بطيء الإقلاع"},
-{id:8,item:"Projector",itemAr:"جهاز عرض",room:"Lab3",model:"BenQ MW535A",status:"ok",checked:"Jun 05",note:"",noteAr:""},
-{id:9,item:"Network Switch",itemAr:"محوّل شبكة",room:"Lab3",model:"Cisco SG350",status:"ok",checked:"Jun 05",note:"",noteAr:""},
-{id:10,item:"Whiteboard",itemAr:"لوح أبيض",room:"C105",model:"Wall 2m",status:"ok",checked:"Jun 10",note:"",noteAr:""},
-{id:11,item:"Projector",itemAr:"جهاز عرض",room:"C105",model:"Epson EB-X51",status:"out",checked:"Jun 01",note:"Lamp burnt",noteAr:"المصباح محترق"},
-{id:12,item:"25x Desktop PC",itemAr:"25 حاسوب مكتبي",room:"Lab1",model:"Dell OptiPlex 3090",status:"attn",checked:"Jun 08",note:"5 need OS update",noteAr:"5 تحتاج تحديث"},
-{id:13,item:"Projector",itemAr:"جهاز عرض",room:"Lab1",model:"BenQ MW535A",status:"ok",checked:"Jun 08",note:"",noteAr:""},
-{id:14,item:"Network Switch",itemAr:"محوّل شبكة",room:"Lab1",model:"Cisco SG350",status:"ok",checked:"Jun 08",note:"",noteAr:""},
-{id:15,item:"Projector",itemAr:"جهاز عرض",room:"D201",model:"Epson EB-990U",status:"ok",checked:"Jun 10",note:"",noteAr:""},
-{id:16,item:"Whiteboard",itemAr:"لوح أبيض",room:"D201",model:"Wall 3m",status:"ok",checked:"Jun 10",note:"",noteAr:""},
-{id:17,item:"Audio System",itemAr:"نظام صوت",room:"D201",model:"Bose FreeSpace",status:"ok",checked:"Jun 10",note:"",noteAr:""},
-{id:18,item:"Microphone",itemAr:"ميكروفون",room:"D201",model:"Shure SM58",status:"ok",checked:"Jun 10",note:"",noteAr:""},
-];
 const ISSUES=[
 {id:"047",room:"B204",title:"AC unit grinding noise",titleAr:"مكيف يصدر ضوضاء",priority:"medium",status:"inProgress",date:"Jun 12",timeline:[{d:"Jun 12",ev:"Reported by Fadi Traboulsi",evAr:"أبلغ عنه فادي طرابلسي"},{d:"Jun 13",ev:"Assigned to maintenance",evAr:"أسند للصيانة"},{d:"Jun 14",ev:"Technician inspected, parts ordered",evAr:"فحص الفني، تم طلب القطع"}]},
 {id:"045",room:"C105",title:"Projector lamp burnt",titleAr:"مصباح العرض محترق",priority:"high",status:"inProgress",date:"Jun 01",timeline:[{d:"Jun 01",ev:"Reported by Fadi Traboulsi",evAr:"أبلغ عنه فادي طرابلسي"},{d:"Jun 03",ev:"Replacement lamp ordered",evAr:"تم طلب مصباح بديل"}]},
@@ -464,26 +449,26 @@ D201:{mon:[],tue:[{s:"11:00",e:"12:30",code:"PHY101",dr:"Dr. Nassar",drAr:"د. �
 };
 
 let COURSES=[
-{code:'CSC310',nameEn:'Data Structures',nameAr:'هياكل البيانات',cr:3,dept:'cs',sections:['A','B'],roomType:'lecture',instr:'Dr. Mansour',enrolled:42,cap:60,active:true},
-{code:'CSC320',nameEn:'Algorithms',nameAr:'الخوارزميات',cr:3,dept:'cs',sections:['A'],roomType:'lecture',instr:'Dr. Haddad',enrolled:38,cap:45,active:true},
-{code:'CSC350',nameEn:'Database Systems',nameAr:'أنظمة قواعد البيانات',cr:3,dept:'cs',sections:['A','B'],roomType:'lab',instr:'Dr. Khalil',enrolled:35,cap:30,active:true},
-{code:'CSC410',nameEn:'Machine Learning',nameAr:'التعلم الآلي',cr:3,dept:'cs',sections:['A'],roomType:'lab',instr:'Dr. Saad',enrolled:28,cap:30,active:true},
-{code:'CSC420',nameEn:'Computer Networks',nameAr:'شبكات الحاسوب',cr:3,dept:'cs',sections:['A'],roomType:'lecture',instr:'Dr. Mansour',enrolled:40,cap:60,active:true},
-{code:'MTH201',nameEn:'Linear Algebra',nameAr:'الجبر الخطي',cr:3,dept:'math',sections:['A','B'],roomType:'lecture',instr:'Dr. Nassar',enrolled:55,cap:60,active:true},
-{code:'MTH301',nameEn:'Probability & Statistics',nameAr:'الاحتمالات والإحصاء',cr:3,dept:'math',sections:['A'],roomType:'lecture',instr:'Dr. Farah',enrolled:48,cap:60,active:true},
-{code:'ENG201',nameEn:'Engineering Mechanics',nameAr:'ميكانيكا هندسية',cr:3,dept:'eng',sections:['A'],roomType:'lecture',instr:'Dr. Taha',enrolled:36,cap:40,active:true},
-{code:'ENG310',nameEn:'Thermodynamics',nameAr:'الديناميكا الحرارية',cr:3,dept:'eng',sections:['A'],roomType:'lecture',instr:'Dr. Rahhal',enrolled:30,cap:40,active:true},
-{code:'CSC330',nameEn:'Operating Systems',nameAr:'أنظمة التشغيل',cr:3,dept:'cs',sections:['A'],roomType:'lecture',instr:'Dr. Haddad',enrolled:44,cap:60,active:true},
+{code:'CSC310',nameEn:'Data Structures',nameAr:'هياكل البيانات',cr:3,dept:'journalism',sections:['A','B'],roomType:'lecture',instr:'Dr. Mansour',enrolled:42,cap:60,active:true},
+{code:'CSC320',nameEn:'Algorithms',nameAr:'الخوارزميات',cr:3,dept:'journalism',sections:['A'],roomType:'lecture',instr:'Dr. Haddad',enrolled:38,cap:45,active:true},
+{code:'CSC350',nameEn:'Database Systems',nameAr:'أنظمة قواعد البيانات',cr:3,dept:'journalism',sections:['A','B'],roomType:'lab',instr:'Dr. Khalil',enrolled:35,cap:30,active:true},
+{code:'CSC410',nameEn:'Machine Learning',nameAr:'التعلم الآلي',cr:3,dept:'journalism',sections:['A'],roomType:'lab',instr:'Dr. Saad',enrolled:28,cap:30,active:true},
+{code:'CSC420',nameEn:'Computer Networks',nameAr:'شبكات الحاسوب',cr:3,dept:'journalism',sections:['A'],roomType:'lecture',instr:'Dr. Mansour',enrolled:40,cap:60,active:true},
+{code:'MTH201',nameEn:'Linear Algebra',nameAr:'الجبر الخطي',cr:3,dept:'marketingAdv',sections:['A','B'],roomType:'lecture',instr:'Dr. Nassar',enrolled:55,cap:60,active:true},
+{code:'MTH301',nameEn:'Probability & Statistics',nameAr:'الاحتمالات والإحصاء',cr:3,dept:'marketingAdv',sections:['A'],roomType:'lecture',instr:'Dr. Farah',enrolled:48,cap:60,active:true},
+{code:'ENG201',nameEn:'Engineering Mechanics',nameAr:'ميكانيكا هندسية',cr:3,dept:'publicRelations',sections:['A'],roomType:'lecture',instr:'Dr. Taha',enrolled:36,cap:40,active:true},
+{code:'ENG310',nameEn:'Thermodynamics',nameAr:'الديناميكا الحرارية',cr:3,dept:'publicRelations',sections:['A'],roomType:'lecture',instr:'Dr. Rahhal',enrolled:30,cap:40,active:true},
+{code:'CSC330',nameEn:'Operating Systems',nameAr:'أنظمة التشغيل',cr:3,dept:'journalism',sections:['A'],roomType:'lecture',instr:'Dr. Haddad',enrolled:44,cap:60,active:true},
 ];
 let INSTRUCTORS=[
-{id:'i1',nameEn:'Dr. Ahmad Mansour',nameAr:'د. أحمد منصور',dept:'cs',courses:['CSC310','CSC420'],credits:6,avail:{}},
-{id:'i2',nameEn:'Dr. Lina Haddad',nameAr:'د. لينا حداد',dept:'cs',courses:['CSC320','CSC330'],credits:6,avail:{}},
-{id:'i3',nameEn:'Dr. Omar Khalil',nameAr:'د. عمر خليل',dept:'cs',courses:['CSC350'],credits:3,avail:{}},
-{id:'i4',nameEn:'Dr. Rania Saad',nameAr:'د. رانية سعد',dept:'cs',courses:['CSC410'],credits:3,avail:{}},
-{id:'i5',nameEn:'Dr. Hassan Nassar',nameAr:'د. حسن نصار',dept:'math',courses:['MTH201'],credits:3,avail:{}},
-{id:'i6',nameEn:'Dr. Maya Farah',nameAr:'د. مايا فرح',dept:'math',courses:['MTH301'],credits:3,avail:{}},
-{id:'i7',nameEn:'Dr. Karim Taha',nameAr:'د. كريم طه',dept:'eng',courses:['ENG201'],credits:3,avail:{}},
-{id:'i8',nameEn:'Dr. Sara Rahhal',nameAr:'د. سارة رحال',dept:'eng',courses:['ENG310'],credits:3,avail:{}},
+{id:'i1',nameEn:'Dr. Ahmad Mansour',nameAr:'د. أحمد منصور',dept:'journalism',courses:['CSC310','CSC420'],credits:6,avail:{}},
+{id:'i2',nameEn:'Dr. Lina Haddad',nameAr:'د. لينا حداد',dept:'journalism',courses:['CSC320','CSC330'],credits:6,avail:{}},
+{id:'i3',nameEn:'Dr. Omar Khalil',nameAr:'د. عمر خليل',dept:'journalism',courses:['CSC350'],credits:3,avail:{}},
+{id:'i4',nameEn:'Dr. Rania Saad',nameAr:'د. رانية سعد',dept:'journalism',courses:['CSC410'],credits:3,avail:{}},
+{id:'i5',nameEn:'Dr. Hassan Nassar',nameAr:'د. حسن نصار',dept:'marketingAdv',courses:['MTH201'],credits:3,avail:{}},
+{id:'i6',nameEn:'Dr. Maya Farah',nameAr:'د. مايا فرح',dept:'marketingAdv',courses:['MTH301'],credits:3,avail:{}},
+{id:'i7',nameEn:'Dr. Karim Taha',nameAr:'د. كريم طه',dept:'publicRelations',courses:['ENG201'],credits:3,avail:{}},
+{id:'i8',nameEn:'Dr. Sara Rahhal',nameAr:'د. سارة رحال',dept:'publicRelations',courses:['ENG310'],credits:3,avail:{}},
 ];
 // Generate availability
 const DAYS=['mon','tue','wed','thu','fri'];
@@ -493,21 +478,21 @@ INSTRUCTORS.forEach(ins=>{
   DAYS.forEach(d=>{ins.avail[d]={};HOURS.forEach(h=>{ins.avail[d][h]=Math.random()>0.25?'available':(Math.random()>0.5?'preferred':'unavailable');});});
 });
 let USERS=[
-{id:'2024-0142',nameEn:'Ahmad Hassan',nameAr:'أحمد حسن',email:'ahmad.hassan@lu.edu.lb',role:'student',dept:'cs',active:true},
-{id:'2024-0188',nameEn:'Lina Karam',nameAr:'لينا كرم',email:'lina.karam@lu.edu.lb',role:'student',dept:'cs',active:true},
-{id:'2024-0201',nameEn:'Omar Fayed',nameAr:'عمر فايد',email:'omar.fayed@lu.edu.lb',role:'student',dept:'math',active:true},
-{id:'2024-0055',nameEn:'Sara Mourad',nameAr:'سارة مراد',email:'sara.mourad@lu.edu.lb',role:'student',dept:'eng',active:true},
-{id:'2024-0312',nameEn:'Khaled Rashed',nameAr:'خالد راشد',email:'khaled.rashed@lu.edu.lb',role:'student',dept:'cs',active:false},
-{id:'2024-0099',nameEn:'Nour Haidar',nameAr:'نور حيدر',email:'nour.haidar@lu.edu.lb',role:'student',dept:'math',active:true},
-{id:'INS-001',nameEn:'Dr. Ahmad Mansour',nameAr:'د. أحمد منصور',email:'a.mansour@lu.edu.lb',role:'instructor',dept:'cs',active:true},
-{id:'INS-002',nameEn:'Dr. Lina Haddad',nameAr:'د. لينا حداد',email:'l.haddad@lu.edu.lb',role:'instructor',dept:'cs',active:true},
-{id:'INS-003',nameEn:'Dr. Omar Khalil',nameAr:'د. عمر خليل',email:'o.khalil@lu.edu.lb',role:'instructor',dept:'cs',active:true},
-{id:'INS-004',nameEn:'Dr. Hassan Nassar',nameAr:'د. حسن نصار',email:'h.nassar@lu.edu.lb',role:'instructor',dept:'math',active:true},
-{id:'INS-005',nameEn:'Dr. Maya Farah',nameAr:'د. مايا فرح',email:'m.farah@lu.edu.lb',role:'instructor',dept:'math',active:true},
-{id:'ADM-001',nameEn:'Admin User',nameAr:'المدير',email:'admin@lu.edu.lb',role:'admin',dept:'cs',active:true},
-{id:'EMP-001',nameEn:'Hani Saleh',nameAr:'هاني صالح',email:'h.saleh@lu.edu.lb',role:'employee',dept:'cs',active:true},
-{id:'EMP-002',nameEn:'Diana Khoury',nameAr:'ديانا خوري',email:'d.khoury@lu.edu.lb',role:'employee',dept:'math',active:true},
-{id:'2024-0400',nameEn:'Ali Moukalled',nameAr:'علي مقلد',email:'ali.moukalled@lu.edu.lb',role:'student',dept:'eng',active:true},
+{id:'2024-0142',nameEn:'Ahmad Hassan',nameAr:'أحمد حسن',email:'ahmad.hassan@lu.edu.lb',role:'student',dept:'journalism',active:true},
+{id:'2024-0188',nameEn:'Lina Karam',nameAr:'لينا كرم',email:'lina.karam@lu.edu.lb',role:'student',dept:'journalism',active:true},
+{id:'2024-0201',nameEn:'Omar Fayed',nameAr:'عمر فايد',email:'omar.fayed@lu.edu.lb',role:'student',dept:'marketingAdv',active:true},
+{id:'2024-0055',nameEn:'Sara Mourad',nameAr:'سارة مراد',email:'sara.mourad@lu.edu.lb',role:'student',dept:'publicRelations',active:true},
+{id:'2024-0312',nameEn:'Khaled Rashed',nameAr:'خالد راشد',email:'khaled.rashed@lu.edu.lb',role:'student',dept:'journalism',active:false},
+{id:'2024-0099',nameEn:'Nour Haidar',nameAr:'نور حيدر',email:'nour.haidar@lu.edu.lb',role:'student',dept:'marketingAdv',active:true},
+{id:'INS-001',nameEn:'Dr. Ahmad Mansour',nameAr:'د. أحمد منصور',email:'a.mansour@lu.edu.lb',role:'instructor',dept:'journalism',active:true},
+{id:'INS-002',nameEn:'Dr. Lina Haddad',nameAr:'د. لينا حداد',email:'l.haddad@lu.edu.lb',role:'instructor',dept:'journalism',active:true},
+{id:'INS-003',nameEn:'Dr. Omar Khalil',nameAr:'د. عمر خليل',email:'o.khalil@lu.edu.lb',role:'instructor',dept:'journalism',active:true},
+{id:'INS-004',nameEn:'Dr. Hassan Nassar',nameAr:'د. حسن نصار',email:'h.nassar@lu.edu.lb',role:'instructor',dept:'marketingAdv',active:true},
+{id:'INS-005',nameEn:'Dr. Maya Farah',nameAr:'د. مايا فرح',email:'m.farah@lu.edu.lb',role:'instructor',dept:'marketingAdv',active:true},
+{id:'ADM-001',nameEn:'Admin User',nameAr:'المدير',email:'admin@lu.edu.lb',role:'admin',dept:'journalism',active:true},
+{id:'EMP-001',nameEn:'Hani Saleh',nameAr:'هاني صالح',email:'h.saleh@lu.edu.lb',role:'employee',dept:'journalism',active:true},
+{id:'EMP-002',nameEn:'Diana Khoury',nameAr:'ديانا خوري',email:'d.khoury@lu.edu.lb',role:'employee',dept:'marketingAdv',active:true},
+{id:'2024-0400',nameEn:'Ali Moukalled',nameAr:'علي مقلد',email:'ali.moukalled@lu.edu.lb',role:'student',dept:'publicRelations',active:true},
 ];
 let AUDIT_LOGS=[
 {ts:'2026-06-15 14:22:31',user:'Admin',role:'admin',action:'Schedule generated',details:'Fall 2026 — CS Department — 47 sections',cat:'schedule'},
@@ -547,7 +532,7 @@ const NOTIFS=[
 // ==================== STATE ====================
 const state={
   lang:'en',dark:false,sbOpen:true,activePanel:'dashboard',
-  schedSemester:'fall2026',schedDept:'cs',schedLoaded:false,schedGenerated:false,schedGenerating:false,
+  schedSemester:'fall2026',schedDept:'journalism',schedLoaded:false,schedGenerated:false,schedGenerating:false,
   schedConflicts:[
     {id:'c1',type:'room',desc_en:'CSC310-A & MTH201-B both assigned to B204 at Mon 10:00',desc_ar:'CSC310-A و MTH201-B معيّنتان في B204 الإثنين 10:00',fix_en:'Move MTH201-B to A101 (available, same capacity)',fix_ar:'نقل MTH201-B إلى A101 (متاحة، نفس السعة)',resolved:false},
     {id:'c2',type:'instructor',desc_en:'Dr. Mansour double-booked Thu 09:00',desc_ar:'د. منصور محجوز مرتين الخميس 09:00',fix_en:'Move CSC420-A to Thu 11:00 (Dr. Mansour available)',fix_ar:'نقل CSC420-A إلى الخميس 11:00 (د. منصور متاح)',resolved:false},
@@ -559,9 +544,11 @@ const state={
   userRoleFilter:'all',
   modalOpen:null,
   notifsOpen:false,
-  schedSubTab:'generate',selectedIssue:null,equipFilter:'all',equipRoom:'all',showNewIssue:false,newIssue:{room:'',title:'',desc:'',priority:'medium'},
+  schedSubTab:'generate',selectedIssue:null,showNewIssue:false,newIssue:{room:'',title:'',desc:'',priority:'medium'},
   scheduleView:'weekly', // 'daily' or 'weekly'
-  saving:false,editingCourse:null,editingUser:null,
+  saving:false,editingCourse:null,editingUser:null,editingMcId:null,editingInstrIds:[],courseInstrOpen:false,courseFilterMajor:'all',courseFilterSemester:'all',
+  newCourseDept:'',newCourseInstrIds:[],newCourseInstrOpen:false,editingRoom:null,
+  newInstrDepts:[],newInstrDeptOpen:false,editingInstructorId:null,
   reportIssueModalOpen:false,
   currentUser:null,adminData:null,adminLoading:false,adminError:'',adminWarning:'',tempPasswordInfo:null,
 };
@@ -589,6 +576,9 @@ function genScheduleData(){
 }
 // Room occupancy map
 function genRoomOccupancy(){
+  // Binary occupancy derived from the actual generated schedule (course_sections).
+  // A slot is only marked occupied (red) when a section is really scheduled there;
+  // everything else stays free (no fabricated "partially booked" state).
   const occ={};
   ROOMS.forEach(r=>{
     occ[r.id]={};
@@ -600,7 +590,7 @@ function genRoomOccupancy(){
       (Array.isArray(byDay?.[day])?byDay[day]:[]).forEach(slot=>{
         const hour=String(slot.s||slot.startTime||'').slice(0,5);
         if(occ[roomId]?.[day]&&Object.prototype.hasOwnProperty.call(occ[roomId][day],hour)){
-          occ[roomId][day][hour]=Number(slot.n||0)>0?'partial':'full';
+          occ[roomId][day][hour]='occupied';
         }
       });
     });
@@ -608,31 +598,40 @@ function genRoomOccupancy(){
   return occ;
 }
 let ROOM_OCC=genRoomOccupancy();
+function isRoomOccupiedNow(roomId){
+  const dk=getTodayKey();
+  const now=new Date();
+  const nowT=`${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  return (ROOM_SCHED[roomId]?.[dk]||[]).some(s=>nowT>=s.s&&nowT<=s.e);
+}
 
 // ==================== ADMIN API DATA ====================
 const ADMIN_ENDPOINTS={
   dashboard:'/api/admin/dashboard',users:'/api/admin/users',courses:'/api/admin/courses',rooms:'/api/admin/rooms',
   sections:'/api/admin/sections',registrations:'/api/admin/registrations',announcements:'/api/admin/announcements',
   events:'/api/admin/events',resources:'/api/admin/resources',auditLogs:'/api/admin/audit-logs',
-  sentiment:'/api/admin/sentiment',
+  sentiment:'/api/admin/sentiment',instructorCourses:'/api/admin/instructor-courses',majorCourses:'/api/admin/major-courses',
 };
 
 function esc(value){
   return String(value??'').replace(/[&<>'"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[ch]));
 }
 function jsArg(value){
-  return JSON.stringify(String(value??'')).replace(/<\/(script)/gi,'<\\/$1');
+  return esc(JSON.stringify(String(value??'')));
 }
 function asArray(value){return Array.isArray(value)?value:[];}
 function deptKey(value){
-  const v=String(value||'cs').toLowerCase();
-  if(v.startsWith('math'))return 'math';
-  if(v.startsWith('eng'))return 'eng';
-  return 'cs';
+  const v=String(value||'information').toLowerCase();
+  if(v.includes('journal'))return 'journalism';
+  if(v.includes('market'))return 'marketingAdv';
+  if(v.includes('public'))return 'publicRelations';
+  if(v.includes('data'))return 'dataScience';
+  if(v.includes('info'))return 'infoManagement';
+  return 'journalism';
 }
 function roomTypeKey(value){
   const v=String(value||'lecture').toLowerCase();
-  return ['lecture','lab','amphitheater'].includes(v)?v:'lecture';
+  return ['lecture','lab','studio'].includes(v)?v:'lecture';
 }
 function parseEquipment(value){
   try{return Array.isArray(value)?value:asArray(JSON.parse(value||'[]'));}
@@ -648,12 +647,23 @@ function normalizeAdminData(payloads){
   }));
   const users=asArray(payloads.users?.users).map(user=>({
     dbId:user.id,id:user.universityId||String(user.id),nameEn:user.nameEn||'',nameAr:user.nameAr||user.nameEn||'',
-    email:user.email||'',role:user.role||'student',dept:deptKey(user.department),active:Boolean(user.active),
+    email:user.email||'',role:user.role||'student',dept:deptKey(user.department),deptRaw:user.department||'',active:Boolean(user.active),
   }));
+  const icList=asArray(payloads.instructorCourses?.instructorCourses);
+  const icByInstructor={};
+  const instructorMajorsMap={};
+  const icByCourseMajor={};
+  icList.forEach(ic=>{
+    (icByInstructor[ic.instructorId]||(icByInstructor[ic.instructorId]=new Set())).add(ic.code);
+    (instructorMajorsMap[ic.instructorId]||(instructorMajorsMap[ic.instructorId]=new Set())).add(ic.majorEn);
+    const key=ic.code+'||'+ic.majorEn;
+    (icByCourseMajor[key]||(icByCourseMajor[key]=[])).push(ic.instructorId);
+  });
   const instructors=users.filter(user=>user.role==='instructor').map(user=>{
-    const instructorSections=sections.filter(section=>section.instructorId===user.dbId);
-    const codes=[...new Set(instructorSections.map(section=>section.code).filter(Boolean))];
-    return {...user,courses:codes,credits:Math.max(codes.length*3,3),avail:{}};
+    const codes=[...(icByInstructor[user.dbId]||[])];
+    const majorSet=instructorMajorsMap[user.dbId];
+    const depts=majorSet&&majorSet.size?[...new Set([...majorSet].map(deptKey))]:[...new Set(user.deptRaw.split(',').map(s=>deptKey(s.trim())).filter(Boolean))];
+    return {...user,courses:codes,depts,avail:{}};
   });
   instructors.forEach(ins=>{
     ins.avail={};
@@ -667,15 +677,30 @@ function normalizeAdminData(payloads){
     (acc[section.courseId]||(acc[section.courseId]=[])).push(section);
     return acc;
   },{});
-  const courses=asArray(payloads.courses?.courses).map(course=>{
-    const courseSections=sectionByCourse[course.id]||[];
+  const rawCourses=asArray(payloads.courses?.courses);
+  const courseLookup={};
+  rawCourses.forEach(c=>{courseLookup[c.id]=c;});
+  const SECTION_RULES={'Journalism':3,'Marketing & Advertising':2,'Public Relations':2,'Information Management':2,'Data Science':1};
+  const majorCourseRows=asArray(payloads.majorCourses?.majorCourses);
+  const courses=majorCourseRows.length?majorCourseRows.map(mc=>{
+    const dKey=deptKey(mc.majorEn);
+    const key=mc.code+'||'+mc.majorEn;
+    const instrIds=icByCourseMajor[key]||[];
+    const deptInstrs=instructors.filter(ins=>instrIds.includes(ins.dbId));
+    const instrNames=deptInstrs.map(ins=>lang==='ar'?ins.nameAr:ins.nameEn);
     return {
-      dbId:course.id,code:course.code||'',nameEn:course.nameEn||'',nameAr:course.nameAr||course.nameEn||'',cr:Number(course.credits)||0,
-      dept:deptKey(course.department),sections:courseSections.map(section=>section.section),roomType:roomTypeKey(course.roomTypeRequired),
-      instr:[...new Set(courseSections.map(section=>section.instructorName).filter(Boolean))].join(', ')||'—',
-      enrolled:regByCode[course.code]||0,cap:courseSections.reduce((sum,section)=>sum+(Number(section.capacity)||0),0)||0,active:Boolean(course.active),
+      mcId:mc.id,dbId:mc.courseId,code:mc.code||'',nameEn:mc.courseNameEn||'',nameAr:mc.courseNameAr||'',nameFr:mc.courseNameFr||'',
+      cr:Number(mc.credits)||0,semester:Number(mc.semester)||1,dept:dKey,majorEn:mc.majorEn||'',majorAr:mc.majorAr||'',
+      sectionLabel:SECTION_RULES[mc.majorEn]||1,sessionsPerWeek:mc.sessionsPerWeek||0,
+      courseType:mc.courseType||'Major',roomType:roomTypeKey(mc.roomType),
+      instr:instrNames.length?instrNames.join(', '):'—',instrIds:deptInstrs.map(ins=>ins.dbId),active:Boolean(mc.active),
     };
-  });
+  }):rawCourses.map(course=>({
+    dbId:course.id,code:course.code||'',nameEn:course.nameEn||'',nameAr:course.nameAr||'',nameFr:course.nameFr||'',
+    cr:Number(course.credits)||0,semester:Number(course.semester)||1,dept:deptKey(course.department),majorEn:course.department||'',majorAr:'',
+    sectionLabel:1,sessionsPerWeek:0,courseType:'Major',roomType:roomTypeKey(course.roomTypeRequired),
+    instr:'—',instrIds:[],active:Boolean(course.active),
+  }));
   const roomSchedules={};
   rooms.forEach(room=>{roomSchedules[room.id]={mon:[],tue:[],wed:[],thu:[],fri:[]};});
   sections.forEach(section=>{
@@ -749,23 +774,22 @@ function render(){
 function renderSidebar(){
   const items=[
     ['dashboard','dashboard'],['schedule','schedule'],
-    ['roomSchedules','schedule'],['rooms','rooms'],['courses','courses'],
-    ['instructors','instructors'],['equipmentMgmt','equipment'],['issueReports','alert'],
+    ['rooms','rooms'],['courses','courses'],
+    ['instructors','instructors'],['issueReports','alert'],
     ['analytics','analytics'],['sentiment','sentiment'],
     ['announcements','announcements'],['users','users'],['audit','audit'],
   ];
   const bottom=[['settings','settings'],['logout','logout']];
-  return `<nav class="sidebar${state.sbOpen?' open':''}" id="sidebar">
-    <div class="sb-logo" onclick="toggleSidebar()">${renderLogo()}<span>LU Scheduler</span></div>
+  return `<nav class="sidebar" id="sidebar">
+    <div class="sb-logo">${renderLogo()}</div>
     <div class="sb-nav">${items.map(([key,ic])=>`<div class="sb-item${state.activePanel===key?' active':''}" data-panel="${key}">${icon(ic)} <span>${t(key)}</span></div>`).join('')}
       <div class="sb-sep"></div>
       ${bottom.map(([key,ic])=>`<div class="sb-item" data-panel="${key}">${icon(ic)} <span>${t(key)}</span></div>`).join('')}
     </div>
-    <div class="sb-toggle" onclick="toggleSidebar()">${icon(isRTL()?'chevR':'chevL',16)}</div>
   </nav>`;
 }
 function renderLogo(){
-  return `<svg width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="#085838"/><text x="16" y="20" text-anchor="middle" fill="#fff" font-family="Cairo" font-size="12" font-weight="700">LU</text></svg>`;
+  return `<svg width="26" height="29" viewBox="0 0 80 90" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="18" height="18" rx="4" fill="#DA251C"/><rect x="0" y="24" width="18" height="18" rx="4" fill="#DA251C"/><rect x="0" y="48" width="18" height="18" rx="4" fill="#DA251C"/><rect x="0" y="72" width="80" height="18" rx="4" fill="#DA251C"/><rect x="24" y="0" width="46" height="18" rx="4" fill="#F4A8A4"/><rect x="24" y="24" width="30" height="18" rx="4" fill="#F4A8A4"/><rect x="24" y="48" width="38" height="18" rx="4" fill="#F4A8A4"/></svg>`;
 }
 
 // ==================== TOPBAR ====================
@@ -798,7 +822,7 @@ function renderNotifDropdown(){
 function renderPanel(){
   const panels={
     dashboard:renderDashboard,schedule:renderScheduleEngine,rooms:renderRooms,
-    roomSchedules:renderRoomSchedules,equipmentMgmt:renderEquipmentMgmt,issueReports:renderIssueReports,
+    issueReports:renderIssueReports,
     courses:renderCourses,instructors:renderInstructorsPanel,analytics:renderAnalytics,
     sentiment:renderSentiment,announcements:renderAnnouncements,users:renderUsersPanel,
     audit:renderAuditLogs,settings:renderSettings,
@@ -811,11 +835,12 @@ function renderPanel(){
 // ==================== PANEL 1: DASHBOARD ====================
 function renderDashboard(){
   const dashboardStats=state.adminData?.dashboard?.stats||{};
+  const uniqueCourseCount=new Set(COURSES.filter(c=>c.active).map(c=>c.code)).size;
   const stats=[
-    {val:dashboardStats.courses??COURSES.filter(c=>c.active).length,lbl:'totalCourses',icon:'courses',cls:'blu-i'},
-    {val:INSTRUCTORS.filter(i=>i.active!==false).length,lbl:'activeInstructors',icon:'instructors',cls:'grn-i'},
-    {val:dashboardStats.rooms??ROOMS.filter(r=>r.status==='available').length,lbl:'availableRooms',icon:'rooms',cls:'blu-i'},
-    {val:3,lbl:'pendingConflicts',icon:'alert',cls:'wrn-i'},
+    {val:uniqueCourseCount,lbl:'totalCourses',icon:'courses',cls:'blu-i'},
+    {val:INSTRUCTORS.length,lbl:'activeInstructors',icon:'instructors',cls:'grn-i'},
+    {val:USERS.filter(u=>u.role==='student').length,lbl:'students',icon:'students',cls:'wrn-i'},
+    {val:ROOMS.length,lbl:'availableRooms',icon:'rooms',cls:'blu-i'},
   ];
   const conflicts=state.schedConflicts.filter(c=>!c.resolved);
   const upcomingEvents=asArray(state.adminData?.events).slice(0,3);
@@ -831,10 +856,9 @@ function renderDashboard(){
       <div class="card flex-col">
         <div class="card-header"><span class="card-title">${t('schedStatus')}</span><span class="card-actions"><button class="pill-btn red" onclick="nav('schedule')">${t('generate')}</button></span></div>
         <div style="font-size:12px;color:var(--t2);display:flex;flex-direction:column;gap:8px;">
-          <div>${t('lastGenerated')}: <strong>June 10, 2026</strong></div>
-          <div>${t('sectionsScheduled')}: <strong>142</strong></div>
-          <div>${t('conflictFree')}: <strong style="color:var(--grn-t)">96.2%</strong></div>
-          <div class="progress-bar" style="margin-top:4px;"><div class="progress-fill" style="width:96.2%;background:var(--grn);"></div></div>
+          <div>${t('sectionsScheduled')}: <strong>${asArray(state.adminData?.sections).length}</strong></div>
+          <div>${t('totalCourses')}: <strong>${uniqueCourseCount}</strong></div>
+          <div>${t('activeInstructors')}: <strong>${INSTRUCTORS.length}</strong></div>
         </div>
       </div>
       <div class="card flex-col">
@@ -898,7 +922,7 @@ function renderSchedGenerate(){
           </div>
           <div class="form-group" style="margin:0;flex:1;min-width:140px;">
             <label>${t('department')}</label>
-            <select class="form-input" onchange="state.schedDept=this.value"><option value="cs">${t('computerScience')}</option><option value="math">${t('mathematics')}</option><option value="eng">${t('engineering')}</option></select>
+            <select class="form-input" onchange="state.schedDept=this.value"><option value="journalism">${t('journalism')}</option><option value="marketingAdv">${t('marketingAdv')}</option><option value="publicRelations">${t('publicRelations')}</option><option value="dataScience">${t('dataScience')}</option><option value="infoManagement">${t('infoManagement')}</option></select>
           </div>
           <button class="pill-btn blu" onclick="loadConstraints()">${t('loadConstraints')}</button>
         </div>
@@ -931,7 +955,7 @@ function renderScheduleTable(){
 
   return `<div class="card scrollable" style="flex:1;overflow:auto;">
     <div class="card-header">
-      <span class="card-title">${t('fall2026')} — ${t('computerScience')}</span>
+      <span class="card-title">${t('fall2026')} — ${t('journalism')}</span>
       <span class="card-actions">
         <button class="pill-btn${state.scheduleView==='daily'?' active':''}" onclick="setScheduleView('daily')">${t('daily')}</button>
         <button class="pill-btn${state.scheduleView==='weekly'?' active':''}" onclick="setScheduleView('weekly')">${t('weekly')}</button>
@@ -1023,6 +1047,7 @@ function renderSchedHistory(){
 // ==================== PANEL 3: ROOMS ====================
 function renderRooms(){
   const sel=state.selectedRoom;
+  const selRoom=ROOMS.find(r=>r.id===sel);
   return `<div class="panel-full">
     <div class="card-header">
       <span class="card-title">${t('rooms')}</span>
@@ -1034,73 +1059,123 @@ function renderRooms(){
       <div class="card scrollable" style="overflow-y:auto;">
         ${ROOMS.map(r=>{
           const isSel=sel===r.id;
-          return `<div style="padding:10px;border-bottom:1px solid var(--brd-l);cursor:pointer;border-radius:8px;${isSel?'background:var(--red-bg);border:1px solid var(--red);':''}" onclick="state.selectedRoom=${jsArg(r.id)};render()">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
+          const occNow=isRoomOccupiedNow(r.id);
+          const facilities=[`${esc(r.cap)} ${t('seats')}`,t(r.type),...r.equip.map(e=>esc(t(e)||e))].join(' · ');
+          return `<div style="padding:10px;border-bottom:1px solid var(--brd-l);cursor:pointer;border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;${isSel?'background:var(--red-bg);border:1px solid var(--red);':''}" onclick="state.selectedRoom=${jsArg(r.id)};render()">
+            <div style="font-size:13px;color:var(--t2);">
               <span style="font-weight:700;font-size:14px;color:var(--t1);">${esc(r.id)}</span>
-              <span class="badge ${r.status==='available'?'grn':'red'}">${r.status==='available'?t('available'):esc(r.status)}</span>
+              <span style="color:var(--t3);">&nbsp;&nbsp;${facilities}</span>
             </div>
-            <div style="font-size:11px;color:var(--t3);margin-top:2px;">${esc(r.cap)} ${t('seats')} · <span class="badge gray" style="padding:2px 6px;">${t(r.type)}</span></div>
-            <div style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap;">${r.equip.map(e=>`<span class="badge blu" style="font-size:10px;padding:2px 6px;">${esc(t(e)||e)}</span>`).join('')}</div>
+            <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
+              <span style="display:flex;align-items:center;gap:4px;">
+                <span style="width:8px;height:8px;border-radius:50%;background:${occNow?'var(--red)':'var(--grn)'};flex-shrink:0;"></span>
+                <span style="font-size:10px;color:${occNow?'var(--red-t)':'var(--grn-t)'};font-weight:600;">${occNow?t('occupiedNow'):t('availableNow')}</span>
+              </span>
+              <button class="pill-btn" style="padding:3px 8px;font-size:10px;" onclick="event.stopPropagation();editRoom(${jsArg(r.id)})">${t('edit')}</button>
+            </div>
           </div>`;
         }).join('')}
       </div>
-      <div class="card flex-col">
-        <div class="card-header"><span class="card-title">${t('roomUtilization')}${sel?' — '+esc(sel):''}</span></div>
-        ${sel?renderRoomHeatmap(sel):`<div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--t3);font-size:12px;">${t('noSelection')}</div>`}
-        <div style="display:flex;gap:12px;font-size:10px;margin-top:8px;">
-          <span style="display:flex;align-items:center;gap:4px;"><span style="width:12px;height:12px;border-radius:3px;background:var(--grn-bg);border:1px solid var(--grn);"></span>${t('free')}</span>
-          <span style="display:flex;align-items:center;gap:4px;"><span style="width:12px;height:12px;border-radius:3px;background:var(--wrn-bg);border:1px solid var(--wrn);"></span>${t('partiallyBooked')}</span>
-          <span style="display:flex;align-items:center;gap:4px;"><span style="width:12px;height:12px;border-radius:3px;background:var(--red-bg);border:1px solid var(--red);"></span>${t('fullyBooked')}</span>
-        </div>
+      <div class="card scrollable">
+        ${selRoom?renderRoomScheduleTable(selRoom):`<div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--t3);font-size:12px;">${t('noSelection')}</div>`}
       </div>
     </div>
   </div>`;
 }
-function renderRoomHeatmap(roomId){
+function renderRoomScheduleTable(room){
+  const days=['mon','tue','wed','thu','fri'];
   const dayLabels=[t('mon'),t('tue'),t('wed'),t('thu'),t('fri')];
-  const occ=ROOM_OCC[roomId]||{};
-  return `<div class="heat-grid scrollable" style="grid-template-columns:56px repeat(5,1fr);grid-template-rows:auto repeat(8,1fr);flex:1;">
-    <div class="heat-hdr"></div>${dayLabels.map(d=>`<div class="heat-hdr">${d}</div>`).join('')}
-    ${HOURS.map(h=>{
-      let row=`<div class="heat-hdr" style="font-size:10px;">${h}</div>`;
-      DAYS.forEach(d=>{
-        const v=occ[d]?.[h];
-        const bg=v==='full'?'var(--red-bg)':v==='partial'?'var(--wrn-bg)':'var(--grn-bg)';
-        const bdr=v==='full'?'var(--red)':v==='partial'?'var(--wrn)':'var(--grn)';
-        row+=`<div class="heat-cell" style="background:${bg};border:1px solid ${bdr};color:${v==='full'?'var(--red-t)':v==='partial'?'var(--wrn-t)':'var(--grn-t)'};">${v==='full'?'■':v==='partial'?'◧':''}</div>`;
-      });
-      return row;
-    }).join('')}
-  </div>`;
+  const hours=['08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00'];
+  const sched=ROOM_SCHED[room.id]||{};
+  const color='var(--red)';
+  const todayIndex=new Date().getDay()===0?-1:new Date().getDay()-1; // 0=Mon, 1=Tue, ..., 4=Fri, -1 for weekend
+  const todayKey=todayIndex===-1?'':days[todayIndex];
+
+  const schedTable=state.scheduleView==='weekly'?`<table class="data-tbl" style="width:100%;font-size:11px"><thead><tr><th></th>${dayLabels.map(d=>`<th style="text-align:center">${d}</th>`).join('')}</tr></thead><tbody>
+    ${hours.map(hr=>`<tr><td style="font-size:10px;color:var(--t3)">${hr}</td>${days.map(day=>{
+      const cls=(sched[day]||[]).find(s=>s.s===hr);
+      if(!cls)return '<td></td>';
+      return `<td><div style="background:color-mix(in srgb, ${color} 12%, transparent);border-left:3px solid ${color};padding:6px;border-radius:4px">
+        <div style="font-weight:700;font-size:10px;color:var(--t1)">${esc(cls.code)}</div>
+        <div style="font-size:9px;color:var(--t2)">${esc(lang==='ar'?cls.drAr:cls.dr)}</div>
+        <div style="font-size:9px;color:var(--t3)">${icon('users2',9)} ${esc(cls.n)}</div>
+      </div></td>`;
+    }).join('')}</tr>`).join('')}
+  </tbody></table>`:`
+    ${todayIndex===-1?`<div style="text-align:center;padding:40px;color:var(--t3);">${t('noClasses')||'No classes today'}</div>`:`
+      <table class="data-tbl" style="width:100%;font-size:11px">
+        <thead><tr><th style="width:80px">${t('time')||'Time'}</th><th>${t('course')||'Course'}</th><th>${t('instructor')||'Instructor'}</th><th>${t('students')||'Students'}</th></tr></thead>
+        <tbody>
+          ${hours.map(hr=>{
+            const cls=(sched[todayKey]||[]).find(s=>s.s===hr);
+            if(!cls)return '';
+            return `<tr style="background:color-mix(in srgb, ${color} 12%, transparent);">
+              <td style="font-weight:600;color:var(--t1)">${hr}</td>
+              <td><span style="font-weight:700;color:${color}">${esc(cls.code)}</span></td>
+              <td style="color:var(--t2)">${esc(lang==='ar'?cls.drAr:cls.dr)}</td>
+              <td style="color:var(--t2)">${icon('users2',12)} ${esc(cls.n)}</td>
+            </tr>`;
+          }).filter(x=>x).join('')}
+        </tbody>
+      </table>
+    `}
+  `;
+
+  return `<div class="card-header">
+      <span class="card-title">${t('roomUtilization')} — ${esc(room.id)}</span>
+      <span class="card-actions">
+        <button class="pill-btn${state.scheduleView==='daily'?' active':''}" onclick="setScheduleView('daily')">${t('daily')}</button>
+        <button class="pill-btn${state.scheduleView==='weekly'?' active':''}" onclick="setScheduleView('weekly')">${t('weekly')}</button>
+      </span>
+    </div>
+    ${schedTable}`;
 }
 
 // ==================== PANEL 4: COURSES ====================
 function renderCourses(){
+  let filtered=COURSES;
+  if(state.courseFilterMajor!=='all')filtered=filtered.filter(c=>c.dept===state.courseFilterMajor);
+  if(state.courseFilterSemester!=='all')filtered=filtered.filter(c=>String(c.semester)===state.courseFilterSemester);
+  const uniqueCourseCount=new Set(filtered.map(c=>c.dbId)).size;
   return `<div class="panel-full">
     <div class="card-header">
-      <span class="card-title">${t('courses')}</span>
-      <span class="card-actions">
-        <button class="pill-btn red" onclick="openModal('addCourse')">${icon('plus',14)} ${t('addCourse')}</button>
-        <button class="pill-btn blu" onclick="importCoursesCsv()">${icon('upload',14)} ${t('importCsv')}</button>
+      <span class="card-title">${t('courses')} (${uniqueCourseCount})</span>
+      <span class="card-actions" style="gap:8px;display:flex;align-items:center;">
+        <select class="form-input" style="width:auto;height:32px;font-size:11px;" onchange="state.courseFilterMajor=this.value;render()">
+          <option value="all">${t('allDepts')}</option>
+          <option value="journalism" ${state.courseFilterMajor==='journalism'?'selected':''}>${t('journalism')}</option>
+          <option value="marketingAdv" ${state.courseFilterMajor==='marketingAdv'?'selected':''}>${t('marketingAdv')}</option>
+          <option value="publicRelations" ${state.courseFilterMajor==='publicRelations'?'selected':''}>${t('publicRelations')}</option>
+          <option value="dataScience" ${state.courseFilterMajor==='dataScience'?'selected':''}>${t('dataScience')}</option>
+          <option value="infoManagement" ${state.courseFilterMajor==='infoManagement'?'selected':''}>${t('infoManagement')}</option>
+        </select>
+        <select class="form-input" style="width:auto;height:32px;font-size:11px;" onchange="state.courseFilterSemester=this.value;render()">
+          <option value="all">${t('allSemesters')}</option>
+          ${[1,2,3,4,5,6].map(s=>`<option value="${s}" ${state.courseFilterSemester===String(s)?'selected':''}>${t('semester')} ${s}</option>`).join('')}
+        </select>
+        <button class="pill-btn red" onclick="openAddCourseModal()">${icon('plus',14)} ${t('addCourse')}</button>
       </span>
     </div>
     <div class="card panel-body" style="overflow:auto;">
       <table class="data-tbl"><thead><tr>
-        <th>${t('courseCode')}</th><th>${t('courseName')}</th><th>${t('credits')}</th>
-        <th>${t('department')}</th><th>${t('sections')}</th><th>${t('roomType')}</th>
-        <th>${t('instructors')}</th><th>${t('enrollment')}</th><th>${t('status')}</th><th></th>
+        <th>${t('courseCode')}</th><th>${t('courseName')}</th><th>${t('department')}</th>
+        <th>${t('sections')}</th><th>${t('semester')}</th><th>${t('credits')}</th><th>${t('hoursPerWeek')}</th>
+        <th>${t('roomType')}</th><th>${t('instructors')}</th><th></th>
       </tr></thead><tbody>
-        ${COURSES.map(c=>`<tr>
+        ${filtered.map(c=>`<tr>
           <td style="font-weight:700;color:var(--t1);">${esc(c.code)}</td>
           <td>${esc(lang==='ar'?c.nameAr:c.nameEn)}</td>
+          <td>${t(c.dept)}</td>
+          <td style="font-size:11px;">${esc(c.sectionLabel)}</td>
+          <td>${esc(c.semester)}</td>
           <td>${esc(c.cr)}</td>
-          <td>${t(c.dept==='cs'?'computerScience':c.dept==='math'?'mathematics':'engineering')}</td>
-          <td>${esc(c.sections.join(', '))}</td>
-          <td><span class="badge ${c.roomType==='lab'?'purple':'blu'}">${t(c.roomType)}</span></td>
-          <td>${esc(c.instr)}</td>
-          <td>${esc(c.enrolled)}/${esc(c.cap)}</td>
-          <td><span class="badge ${c.active?'grn':'gray'}">${t(c.active?'active':'inactive')}</span></td>
-          <td><button class="pill-btn" style="padding:4px 10px;font-size:10px;" onclick="editCourse(${jsArg(c.code)})">${t('edit')}</button></td>
+          <td>${esc(c.sessionsPerWeek)}</td>
+          <td>${t(c.roomType)}</td>
+          <td style="font-size:11px;max-width:250px;">${esc(c.instr)}</td>
+          <td style="display:flex;gap:6px;">
+            <button class="pill-btn" style="padding:4px 10px;font-size:10px;" onclick="editMajorCourse(${c.mcId})">${t('edit')}</button>
+            <button class="pill-btn red" style="padding:4px 10px;font-size:10px;" onclick="removeCourse(${jsArg(c.code)})">${t('remove')}</button>
+          </td>
         </tr>`).join('')}
       </tbody></table>
     </div>
@@ -1112,17 +1187,26 @@ function renderInstructorsPanel(){
   const sel=state.selectedInstructor;
   const selData=INSTRUCTORS.find(i=>i.id===sel);
   return `<div class="panel-full">
-    <div class="card-header"><span class="card-title">${t('instructors')}</span></div>
+    <div class="card-header">
+      <span class="card-title">${t('instructors')}</span>
+      <span class="card-actions">
+        <button class="pill-btn red" onclick="openAddInstructorModal()">${icon('plus',14)} ${t('addInstructor')}</button>
+      </span>
+    </div>
     <div class="grid-2 panel-body">
       <div class="card scrollable" style="overflow-y:auto;">
         ${INSTRUCTORS.map(ins=>{
           const isSel=sel===ins.id;
-          const wl=ins.credits;
-          const wlColor=wl>=15?'var(--red)':wl>=12?'var(--wrn)':'var(--grn)';
-          return `<div style="padding:10px;border-bottom:1px solid var(--brd-l);cursor:pointer;border-radius:8px;${isSel?'background:var(--red-bg);border:1px solid var(--red);':''}" onclick="state.selectedInstructor=${jsArg(ins.id)};render()">
-            <div style="font-weight:600;font-size:13px;color:var(--t1);">${esc(lang==='ar'?ins.nameAr:ins.nameEn)}</div>
-            <div style="font-size:11px;color:var(--t3);">${t(ins.dept==='cs'?'computerScience':ins.dept==='math'?'mathematics':'engineering')} · ${esc(ins.courses.length)} ${t('courses').toLowerCase()} / ${esc(ins.credits)} ${t('credits').toLowerCase()}</div>
-            <div class="progress-bar" style="margin-top:6px;"><div class="progress-fill" style="width:${Math.min(100,wl/18*100)}%;background:${wlColor};"></div></div>
+          const nc=ins.courses.length;
+          return `<div style="padding:10px;border-bottom:1px solid var(--brd-l);cursor:pointer;border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;${isSel?'background:var(--red-bg);border:1px solid var(--red);':''}" onclick="state.selectedInstructor=${jsArg(ins.id)};render()">
+            <div>
+              <div style="font-weight:600;font-size:13px;color:var(--t1);">${esc(lang==='ar'?ins.nameAr:ins.nameEn)}</div>
+              <div style="font-size:11px;color:var(--t3);">${(ins.depts||[ins.dept]).map(d=>t(d)).join(', ')} · ${esc(nc)} ${t('courses').toLowerCase()}</div>
+            </div>
+            <span style="display:flex;gap:6px;flex-shrink:0;">
+              <button class="pill-btn" style="padding:3px 8px;font-size:10px;" onclick="event.stopPropagation();editInstructor(${jsArg(ins.id)})">${t('edit')}</button>
+              <button class="pill-btn red" style="padding:3px 8px;font-size:10px;" onclick="event.stopPropagation();removeInstructor(${jsArg(ins.id)})">${t('remove')}</button>
+            </span>
           </div>`;
         }).join('')}
       </div>
@@ -1133,31 +1217,34 @@ function renderInstructorsPanel(){
   </div>`;
 }
 function renderInstructorDetail(ins){
-  const dayLabels=[t('mon'),t('tue'),t('wed'),t('thu'),t('fri')];
+  const dayOrder={mon:0,tue:1,wed:2,thu:3,fri:4};
+  const mySections=asArray(state.adminData?.sections).filter(s=>s.instructorId===ins.dbId)
+    .sort((a,b)=>(dayOrder[a.day]??9)-(dayOrder[b.day]??9)||String(a.startTime).localeCompare(String(b.startTime)));
   return `<div class="card" style="flex-shrink:0;">
-    <div class="card-header"><span class="card-title">${t('availability')} — ${esc(lang==='ar'?ins.nameAr:ins.nameEn)}</span></div>
-    <div class="heat-grid" style="grid-template-columns:52px repeat(5,1fr);grid-template-rows:auto repeat(8,28px);">
-      <div class="heat-hdr"></div>${dayLabels.map(d=>`<div class="heat-hdr">${d}</div>`).join('')}
-      ${HOURS.map(h=>{
-        let row=`<div class="heat-hdr" style="font-size:9px;">${h}</div>`;
-        DAYS.forEach(d=>{
-          const v=ins.avail[d]?.[h]||'available';
-          const bg=v==='unavailable'?'var(--red-bg)':v==='preferred'?'var(--wrn-bg)':'var(--grn-bg)';
-          const clr=v==='unavailable'?'var(--red-t)':v==='preferred'?'var(--wrn-t)':'var(--grn-t)';
-          row+=`<div class="heat-cell" style="background:${bg};color:${clr};font-size:8px;">${v==='unavailable'?'✕':v==='preferred'?'★':'✓'}</div>`;
-        });
-        return row;
-      }).join('')}
-    </div>
-    <div style="display:flex;gap:12px;font-size:10px;margin-top:8px;">
-      <span style="display:flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:2px;background:var(--grn-bg);"></span>${t('available')}</span>
-      <span style="display:flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:2px;background:var(--wrn-bg);"></span>${t('preferred')}</span>
-      <span style="display:flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:2px;background:var(--red-bg);"></span>${t('unavailable')}</span>
-    </div>
+    <div class="card-header"><span class="card-title">${t('teachingSchedule')} — ${esc(lang==='ar'?ins.nameAr:ins.nameEn)}</span></div>
+    ${mySections.length?`<table class="data-tbl"><thead><tr>
+        <th>${t('courseCode')}</th><th>${t('courseName')}</th><th>${t('day')}</th><th>${t('time')}</th><th>${t('room')}</th>
+      </tr></thead><tbody>
+        ${mySections.map(s=>`<tr>
+          <td style="font-weight:700;color:var(--t1);">${esc(s.code)}</td>
+          <td>${esc(s.courseName)}</td>
+          <td>${t(s.day)}</td>
+          <td>${esc(s.startTime)}–${esc(s.endTime)}</td>
+          <td>${esc(s.room||'—')}</td>
+        </tr>`).join('')}
+      </tbody></table>`:`<div style="padding:16px;color:var(--t3);font-size:12px;">${t('noSectionsScheduled')}</div>`}
   </div>
-  <div class="card" style="flex:1;min-height:0;">
-    <div class="card-header"><span class="card-title">${t('workloadChart')}</span></div>
-    <canvas id="workload-chart" height="180"></canvas>
+  <div class="card" style="flex:1;min-height:0;overflow-y:auto;">
+    <div class="card-header"><span class="card-title">${t('courses')} (${ins.courses.length})</span></div>
+    <div style="padding:8px;">
+      ${ins.courses.length?ins.courses.map(code=>{
+        const c=COURSES.find(cc=>cc.code===code);
+        return `<div style="padding:6px 8px;margin-bottom:4px;border-radius:6px;background:var(--input-bg);border:1px solid var(--brd-l);font-size:12px;">
+          <span style="font-weight:600;color:var(--t1);">${esc(code)}</span>
+          <span style="color:var(--t3);margin-left:6px;">${c?esc(lang==='ar'?c.nameAr:c.nameEn):''}</span>
+        </div>`;
+      }).join(''):'<div style="color:var(--t3);font-size:12px;">No courses assigned</div>'}
+    </div>
   </div>`;
 }
 
@@ -1171,7 +1258,7 @@ function renderAnalytics(){
           <option value="all">${t('allSemesters')}</option><option value="fall2026">${t('fall2026')}</option>
         </select>
         <select class="form-input" style="width:auto;height:32px;font-size:11px;" onchange="state.analyticsDept=this.value;render()">
-          <option value="all">${t('allDepts')}</option><option value="cs">${t('computerScience')}</option><option value="math">${t('mathematics')}</option><option value="eng">${t('engineering')}</option>
+          <option value="all">${t('allDepts')}</option><option value="journalism">${t('journalism')}</option><option value="marketingAdv">${t('marketingAdv')}</option><option value="publicRelations">${t('publicRelations')}</option><option value="dataScience">${t('dataScience')}</option><option value="infoManagement">${t('infoManagement')}</option>
         </select>
       </span>
     </div>
@@ -1363,7 +1450,7 @@ function renderUsersPanel(){
           <td style="font-weight:500;color:var(--t1);">${esc(lang==='ar'?u.nameAr:u.nameEn)}</td>
           <td>${esc(u.email)}</td>
           <td><span class="badge ${roleColors[u.role]||'gray'}">${t(u.role)}</span></td>
-          <td>${t(u.dept==='cs'?'computerScience':u.dept==='math'?'mathematics':'engineering')}</td>
+          <td>${t(u.dept)}</td>
           <td><span class="badge ${u.active?'grn':'gray'}">${t(u.active?'active':'inactive')}</span></td>
           <td><button class="pill-btn" style="padding:4px 10px;font-size:10px;" onclick="editUser(${jsArg(u.id)})">${t('edit')}</button></td>
         </tr>`).join('')}
@@ -1429,21 +1516,71 @@ function renderModal(){
     content.innerHTML=`<div class="modal-title">${t('addRoom')}</div>
       <div class="form-group"><label>${t('roomName')}</label><input id="roomName" class="form-input" placeholder="e.g., E102"></div>
       <div class="form-group"><label>${t('capacity')}</label><input id="roomCapacity" class="form-input" type="number" placeholder="40"></div>
-      <div class="form-group"><label>${t('type')}</label><select id="roomType" class="form-input"><option value="lecture">${t('lecture')}</option><option value="lab">${t('lab')}</option><option value="amphitheater">${t('amphitheater')}</option></select></div>
+      <div class="form-group"><label>${t('type')}</label><select id="roomType" class="form-input"><option value="lecture">${t('lecture')}</option><option value="lab">${t('lab')}</option><option value="studio">${t('studio')}</option></select></div>
       <div class="form-group"><label>${t('equipment')}</label>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           ${['projector','whiteboard','computers','audio'].map(e=>`<label style="display:flex;align-items:center;gap:4px;font-size:12px;color:var(--t2);cursor:pointer;"><input type="checkbox" name="roomEquipment" value="${e}"> ${t(e)}</label>`).join('')}
         </div>
       </div>
       <div class="modal-actions"><button class="pill-btn" onclick="closeModal()">${t('cancel')}</button><button class="pill-btn red" onclick="saveRoom()">${t('save')}</button></div>`;
+  } else if(state.modalOpen==='editRoom'){
+    const r=ROOMS.find(item=>item.id===state.editingRoom)||{};
+    content.innerHTML=`<div class="modal-title">${t('edit')} ${t('rooms')}: ${esc(r.id)}</div>
+      <div class="form-group"><label>${t('roomName')}</label><input id="editRoomName" class="form-input" value="${esc(r.id)}"></div>
+      <div class="form-group"><label>${t('capacity')}</label><input id="editRoomCapacity" class="form-input" type="number" value="${esc(r.cap)}"></div>
+      <div class="form-group"><label>${t('type')}</label><select id="editRoomType" class="form-input"><option value="lecture" ${r.type==='lecture'?'selected':''}>${t('lecture')}</option><option value="lab" ${r.type==='lab'?'selected':''}>${t('lab')}</option><option value="studio" ${r.type==='studio'?'selected':''}>${t('studio')}</option></select></div>
+      <div class="form-group"><label>${t('equipment')}</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          ${['projector','whiteboard','computers','audio'].map(e=>`<label style="display:flex;align-items:center;gap:4px;font-size:12px;color:var(--t2);cursor:pointer;"><input type="checkbox" name="editRoomEquipment" value="${e}" ${(r.equip||[]).includes(e)?'checked':''}> ${t(e)}</label>`).join('')}
+        </div>
+      </div>
+      <div class="modal-actions"><button class="pill-btn" onclick="closeModal()">${t('cancel')}</button><button class="pill-btn red" onclick="updateRoomFromModal()" ${r.dbId?'':'disabled'}>${t('save')}</button></div>`;
   } else if(state.modalOpen==='addCourse'){
-    content.innerHTML=`<div class="modal-title">${t('addCourse')}</div>
-      <div class="form-group"><label>${t('courseCode')}</label><input id="courseCode" class="form-input" placeholder="CSC000"></div>
-      <div class="form-group"><label>${t('nameEn')}</label><input id="courseNameEn" class="form-input"></div>
-      <div class="form-group"><label>${t('nameAr')}</label><input id="courseNameAr" class="form-input" dir="rtl"></div>
-      <div class="form-group"><label>${t('credits')}</label><input id="courseCredits" class="form-input" type="number" placeholder="3"></div>
-      <div class="form-group"><label>${t('department')}</label><select id="courseDept" class="form-input"><option value="cs">${t('computerScience')}</option><option value="math">${t('mathematics')}</option><option value="eng">${t('engineering')}</option></select></div>
-      <div class="form-group"><label>${t('roomType')}</label><select id="courseRoomType" class="form-input"><option value="lecture">${t('lecture')}</option><option value="lab">${t('lab')}</option><option value="amphitheater">${t('amphitheater')}</option></select></div>
+    const prevCode=document.getElementById('courseCode')?.value||'';
+    const prevNameEn=document.getElementById('courseNameEn')?.value||'';
+    const prevNameAr=document.getElementById('courseNameAr')?.value||'';
+    const prevSemester=document.getElementById('courseSemester')?.value||'1';
+    const prevCredits=document.getElementById('courseCredits')?.value||'4';
+    const prevCourseType=document.getElementById('courseCourseType')?.value||'Major';
+    const prevRoomType=document.getElementById('courseRoomType')?.value||'lecture';
+    content.innerHTML=`<div class="modal-title" style="display:flex;align-items:center;justify-content:space-between;">
+        <span>${t('addCourse')}</span>
+        <span onclick="closeModal()" style="cursor:pointer;color:var(--t3);display:flex;align-items:center;">${icon('x',18)}</span>
+      </div>
+      <div class="form-group"><label>${t('courseCode')}</label><input id="courseCode" class="form-input" placeholder="ADVRL1201" value="${esc(prevCode)}"></div>
+      <div class="form-group"><label>${t('nameEn')}</label><input id="courseNameEn" class="form-input" value="${esc(prevNameEn)}"></div>
+      <div class="form-group"><label>${t('nameAr')}</label><input id="courseNameAr" class="form-input" dir="rtl" value="${esc(prevNameAr)}"></div>
+      <div class="form-group"><label>${t('semester')}</label><select id="courseSemester" class="form-input">${[1,2,3,4,5,6].map(s=>`<option value="${s}" ${prevSemester===String(s)?'selected':''}>${t('semester')} ${s}</option>`).join('')}</select></div>
+      <div class="form-group"><label>${t('credits')}</label><input id="courseCredits" class="form-input" type="number" placeholder="4" value="${esc(prevCredits)}"></div>
+      <div class="form-group"><label>${t('courseType')}</label><select id="courseCourseType" class="form-input"><option value="Major" ${prevCourseType==='Major'?'selected':''}>Major</option><option value="Elective" ${prevCourseType==='Elective'?'selected':''}>Elective</option><option value="General" ${prevCourseType==='General'?'selected':''}>General</option></select></div>
+      <div class="form-group"><label>${t('department')}</label><select id="courseDept" class="form-input" onchange="setNewCourseDept(this.value)">
+        <option value="" ${state.newCourseDept===''?'selected':''}>${t('allDepts')}</option>
+        <option value="journalism" ${state.newCourseDept==='journalism'?'selected':''}>${t('journalism')}</option>
+        <option value="marketingAdv" ${state.newCourseDept==='marketingAdv'?'selected':''}>${t('marketingAdv')}</option>
+        <option value="publicRelations" ${state.newCourseDept==='publicRelations'?'selected':''}>${t('publicRelations')}</option>
+        <option value="dataScience" ${state.newCourseDept==='dataScience'?'selected':''}>${t('dataScience')}</option>
+        <option value="infoManagement" ${state.newCourseDept==='infoManagement'?'selected':''}>${t('infoManagement')}</option>
+      </select></div>
+      <div class="form-group"><label>${t('roomType')}</label><select id="courseRoomType" class="form-input"><option value="lecture" ${prevRoomType==='lecture'?'selected':''}>${t('lecture')}</option><option value="lab" ${prevRoomType==='lab'?'selected':''}>${t('lab')}</option><option value="studio" ${prevRoomType==='studio'?'selected':''}>${t('studio')}</option></select></div>
+      <div class="form-group"><label>${t('instructors')}</label>
+        ${(()=>{
+          const deptInstrs=state.newCourseDept?INSTRUCTORS.filter(ins=>(ins.depts||[]).includes(state.newCourseDept)):INSTRUCTORS;
+          const selected=deptInstrs.filter(ins=>state.newCourseInstrIds.includes(ins.dbId));
+          const summary=selected.length?selected.map(ins=>esc(lang==='ar'?ins.nameAr:ins.nameEn)).join(', '):(t('selectInstructors')||'Select instructors');
+          return `<div style="position:relative;">
+            <div class="form-input" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;gap:8px;" onclick="toggleNewCourseInstrDropdown()">
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:${selected.length?'var(--t1)':'var(--t3)'};">${summary}</span>
+              <span style="flex-shrink:0;color:var(--t3);transform:${state.newCourseInstrOpen?'rotate(180deg)':'none'};transition:transform .15s;">${icon('chevronDown',16)}</span>
+            </div>
+            ${state.newCourseInstrOpen?`<div style="position:absolute;top:42px;left:0;right:0;z-index:20;background:var(--card);border:1px solid var(--brd);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.15);max-height:180px;overflow-y:auto;padding:4px;">
+              ${deptInstrs.length?deptInstrs.map(ins=>`<div onclick="toggleNewCourseInstrOption(${ins.dbId})" style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:6px;cursor:pointer;font-size:12px;${state.newCourseInstrIds.includes(ins.dbId)?'background:var(--red-bg);':''}" onmouseover="this.style.background='var(--input-bg)'" onmouseout="this.style.background='${state.newCourseInstrIds.includes(ins.dbId)?'var(--red-bg)':'transparent'}'">
+                <span style="width:16px;height:16px;border-radius:4px;border:1px solid ${state.newCourseInstrIds.includes(ins.dbId)?'var(--red)':'var(--brd)'};background:${state.newCourseInstrIds.includes(ins.dbId)?'var(--red)':'transparent'};display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0;">${state.newCourseInstrIds.includes(ins.dbId)?icon('check',12):''}</span>
+                <span style="color:var(--t1);">${esc(lang==='ar'?ins.nameAr:ins.nameEn)}</span>
+              </div>`).join(''):`<div style="padding:10px;font-size:11px;color:var(--t3);">${t('noInstructorsInDept')||'No instructors in this department'}</div>`}
+            </div>`:''}
+          </div>`;
+        })()}
+      </div>
       <div class="modal-actions"><button class="pill-btn" onclick="closeModal()">${t('cancel')}</button><button class="pill-btn red" onclick="saveCourse()">${t('save')}</button></div>`;
   } else if(state.modalOpen==='addUser'){
     content.innerHTML=`<div class="modal-title">${t('addUser')}</div>
@@ -1452,18 +1589,115 @@ function renderModal(){
       <div class="form-group"><label>${t('nameAr')}</label><input id="userNameAr" class="form-input" dir="rtl"></div>
       <div class="form-group"><label>${t('email')}</label><input id="userEmail" class="form-input" type="email"></div>
       <div class="form-group"><label>${t('role')}</label><select id="userRole" class="form-input"><option value="student">${t('student')}</option><option value="instructor">${t('instructor')}</option><option value="admin">${t('admin')}</option></select></div>
-      <div class="form-group"><label>${t('department')}</label><select id="userDept" class="form-input"><option value="cs">${t('computerScience')}</option><option value="math">${t('mathematics')}</option><option value="eng">${t('engineering')}</option></select></div>
+      <div class="form-group"><label>${t('department')}</label><select id="userDept" class="form-input"><option value="journalism">${t('journalism')}</option><option value="marketingAdv">${t('marketingAdv')}</option><option value="publicRelations">${t('publicRelations')}</option><option value="dataScience">${t('dataScience')}</option><option value="infoManagement">${t('infoManagement')}</option></select></div>
       <div class="modal-actions"><button class="pill-btn" onclick="closeModal()">${t('cancel')}</button><button class="pill-btn red" onclick="saveUser()">${t('save')}</button></div>`;
-  } else if(state.modalOpen==='editCourse'){
-    const course=COURSES.find(item=>item.code===state.editingCourse)||{};
-    content.innerHTML=`<div class="modal-title">${t('edit')} ${t('course')}: ${esc(course.code||state.editingCourse)}</div>
-      <div class="form-group"><label>${t('courseCode')}</label><input id="editCourseCode" class="form-input" value="${esc(course.code||state.editingCourse)}" placeholder="CSC000"></div>
-      <div class="form-group"><label>${t('nameEn')}</label><input id="editCourseNameEn" class="form-input" value="${esc(course.nameEn)}"></div>
-      <div class="form-group"><label>${t('nameAr')}</label><input id="editCourseNameAr" class="form-input" dir="rtl" value="${esc(course.nameAr)}"></div>
-      <div class="form-group"><label>${t('credits')}</label><input id="editCourseCredits" class="form-input" type="number" value="${esc(course.cr||3)}"></div>
-      <div class="form-group"><label>${t('department')}</label><select id="editCourseDept" class="form-input"><option value="cs" ${course.dept==='cs'?'selected':''}>${t('computerScience')}</option><option value="math" ${course.dept==='math'?'selected':''}>${t('mathematics')}</option><option value="eng" ${course.dept==='eng'?'selected':''}>${t('engineering')}</option></select></div>
-      <div class="form-group"><label>${t('roomType')}</label><select id="editCourseRoomType" class="form-input"><option value="lecture" ${course.roomType==='lecture'?'selected':''}>${t('lecture')}</option><option value="lab" ${course.roomType==='lab'?'selected':''}>${t('lab')}</option><option value="amphitheater" ${course.roomType==='amphitheater'?'selected':''}>${t('amphitheater')}</option></select></div>
-      <div class="modal-actions"><button class="pill-btn" onclick="closeModal()">${t('cancel')}</button><button class="pill-btn red" onclick="updateCourseFromModal()" ${course.dbId?'':'disabled title="Live API id unavailable"'}>${t('save')}</button></div>`;
+  } else if(state.modalOpen==='addInstructor'){
+    const prevNameEn=document.getElementById('instrNameEn')?.value||'';
+    const prevNameAr=document.getElementById('instrNameAr')?.value||'';
+    const prevEmail=document.getElementById('instrEmail')?.value||'';
+    const prevTitle=document.getElementById('instrTitle')?.value||'doctor';
+    content.innerHTML=`<div class="modal-title" style="display:flex;align-items:center;justify-content:space-between;">
+        <span>${t('addInstructor')}</span>
+        <span onclick="closeModal()" style="cursor:pointer;color:var(--t3);display:flex;align-items:center;">${icon('x',18)}</span>
+      </div>
+      <div class="form-group"><label>${t('nameEn')}</label><input id="instrNameEn" class="form-input" value="${esc(prevNameEn)}"></div>
+      <div class="form-group"><label>${t('nameAr')}</label><input id="instrNameAr" class="form-input" dir="rtl" value="${esc(prevNameAr)}"></div>
+      <div class="form-group"><label>${t('email')}</label><input id="instrEmail" class="form-input" type="email" value="${esc(prevEmail)}"></div>
+      <div class="form-group"><label>${t('title')}</label><select id="instrTitle" class="form-input"><option value="doctor" ${prevTitle==='doctor'?'selected':''}>${t('doctor')}</option><option value="instructor" ${prevTitle==='instructor'?'selected':''}>${t('instructorTitle')}</option></select></div>
+      <div class="form-group"><label>${t('department')}</label>
+        ${(()=>{
+          const allDepts=['journalism','marketingAdv','publicRelations','dataScience','infoManagement'];
+          const selected=state.newInstrDepts;
+          const summary=selected.length?selected.map(d=>t(d)).join(', '):(t('selectDepartments')||'Select departments');
+          return `<div style="position:relative;">
+            <div class="form-input" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;gap:8px;" onclick="toggleNewInstrDeptDropdown()">
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:${selected.length?'var(--t1)':'var(--t3)'};">${summary}</span>
+              <span style="flex-shrink:0;color:var(--t3);transform:${state.newInstrDeptOpen?'rotate(180deg)':'none'};transition:transform .15s;">${icon('chevronDown',16)}</span>
+            </div>
+            ${state.newInstrDeptOpen?`<div style="position:absolute;top:42px;left:0;right:0;z-index:20;background:var(--card);border:1px solid var(--brd);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.15);max-height:180px;overflow-y:auto;padding:4px;">
+              ${allDepts.map(d=>`<div onclick="toggleNewInstrDeptOption(${jsArg(d)})" style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:6px;cursor:pointer;font-size:12px;${selected.includes(d)?'background:var(--red-bg);':''}" onmouseover="this.style.background='var(--input-bg)'" onmouseout="this.style.background='${selected.includes(d)?'var(--red-bg)':'transparent'}'">
+                <span style="width:16px;height:16px;border-radius:4px;border:1px solid ${selected.includes(d)?'var(--red)':'var(--brd)'};background:${selected.includes(d)?'var(--red)':'transparent'};display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0;">${selected.includes(d)?icon('check',12):''}</span>
+                <span style="color:var(--t1);">${t(d)}</span>
+              </div>`).join('')}
+            </div>`:''}
+          </div>`;
+        })()}
+      </div>
+      <div class="modal-actions"><button class="pill-btn" onclick="closeModal()">${t('cancel')}</button><button class="pill-btn red" onclick="saveInstructor()">${t('save')}</button></div>`;
+  } else if(state.modalOpen==='editInstructor'){
+    const ins=INSTRUCTORS.find(item=>item.id===state.editingInstructorId)||{};
+    const prevNameEn=document.getElementById('editInstrNameEn')?.value??ins.nameEn;
+    const prevNameAr=document.getElementById('editInstrNameAr')?.value??ins.nameAr;
+    const prevEmail=document.getElementById('editInstrEmail')?.value??ins.email;
+    content.innerHTML=`<div class="modal-title" style="display:flex;align-items:center;justify-content:space-between;">
+        <span>${t('edit')} ${t('instructors')}: ${esc(lang==='ar'?ins.nameAr:ins.nameEn)}</span>
+        <span onclick="closeModal()" style="cursor:pointer;color:var(--t3);display:flex;align-items:center;">${icon('x',18)}</span>
+      </div>
+      <div class="form-group"><label>${t('nameEn')}</label><input id="editInstrNameEn" class="form-input" value="${esc(prevNameEn)}"></div>
+      <div class="form-group"><label>${t('nameAr')}</label><input id="editInstrNameAr" class="form-input" dir="rtl" value="${esc(prevNameAr)}"></div>
+      <div class="form-group"><label>${t('email')}</label><input id="editInstrEmail" class="form-input" type="email" value="${esc(prevEmail)}"></div>
+      <div class="form-group"><label>${t('department')}</label>
+        ${(()=>{
+          const allDepts=['journalism','marketingAdv','publicRelations','dataScience','infoManagement'];
+          const selected=state.newInstrDepts;
+          const summary=selected.length?selected.map(d=>t(d)).join(', '):(t('selectDepartments')||'Select departments');
+          return `<div style="position:relative;">
+            <div class="form-input" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;gap:8px;" onclick="toggleNewInstrDeptDropdown()">
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:${selected.length?'var(--t1)':'var(--t3)'};">${summary}</span>
+              <span style="flex-shrink:0;color:var(--t3);transform:${state.newInstrDeptOpen?'rotate(180deg)':'none'};transition:transform .15s;">${icon('chevronDown',16)}</span>
+            </div>
+            ${state.newInstrDeptOpen?`<div style="position:absolute;top:42px;left:0;right:0;z-index:20;background:var(--card);border:1px solid var(--brd);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.15);max-height:180px;overflow-y:auto;padding:4px;">
+              ${allDepts.map(d=>`<div onclick="toggleNewInstrDeptOption(${jsArg(d)})" style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:6px;cursor:pointer;font-size:12px;${selected.includes(d)?'background:var(--red-bg);':''}" onmouseover="this.style.background='var(--input-bg)'" onmouseout="this.style.background='${selected.includes(d)?'var(--red-bg)':'transparent'}'">
+                <span style="width:16px;height:16px;border-radius:4px;border:1px solid ${selected.includes(d)?'var(--red)':'var(--brd)'};background:${selected.includes(d)?'var(--red)':'transparent'};display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0;">${selected.includes(d)?icon('check',12):''}</span>
+                <span style="color:var(--t1);">${t(d)}</span>
+              </div>`).join('')}
+            </div>`:''}
+          </div>`;
+        })()}
+      </div>
+      <div class="modal-actions"><button class="pill-btn" onclick="closeModal()">${t('cancel')}</button><button class="pill-btn red" onclick="updateInstructorFromModal()" ${ins.dbId?'':'disabled'}>${t('save')}</button></div>`;
+  } else if(state.modalOpen==='editMajorCourse'){
+    const c=COURSES.find(item=>item.mcId===state.editingMcId)||{};
+    const prevCode=document.getElementById('editCourseCode')?.value??c.code;
+    const prevNameEn=document.getElementById('editCourseNameEn')?.value??c.nameEn;
+    const prevNameAr=document.getElementById('editCourseNameAr')?.value??c.nameAr;
+    const prevSemester=document.getElementById('editCourseSemester')?.value??String(c.semester);
+    const prevCredits=document.getElementById('editCourseCredits')?.value??c.cr;
+    const prevCourseType=document.getElementById('editCourseCourseType')?.value??c.courseType;
+    const prevDept=document.getElementById('editCourseDept')?.value??c.dept;
+    const prevRoomType=document.getElementById('editCourseRoomType')?.value??c.roomType;
+    content.innerHTML=`<div class="modal-title" style="display:flex;align-items:center;justify-content:space-between;">
+        <span>${t('edit')} ${t('course')}: ${esc(c.code)}</span>
+        <span onclick="closeModal()" style="cursor:pointer;color:var(--t3);display:flex;align-items:center;">${icon('x',18)}</span>
+      </div>
+      <div class="form-group"><label>${t('courseCode')}</label><input id="editCourseCode" class="form-input" value="${esc(prevCode)}"></div>
+      <div class="form-group"><label>${t('nameEn')}</label><input id="editCourseNameEn" class="form-input" value="${esc(prevNameEn)}"></div>
+      <div class="form-group"><label>${t('nameAr')}</label><input id="editCourseNameAr" class="form-input" dir="rtl" value="${esc(prevNameAr)}"></div>
+      <div class="form-group"><label>${t('semester')}</label><select id="editCourseSemester" class="form-input">${[1,2,3,4,5,6].map(s=>`<option value="${s}" ${prevSemester===String(s)?'selected':''}>${t('semester')} ${s}</option>`).join('')}</select></div>
+      <div class="form-group"><label>${t('credits')}</label><input id="editCourseCredits" class="form-input" type="number" value="${esc(prevCredits)}"></div>
+      <div class="form-group"><label>${t('courseType')}</label><select id="editCourseCourseType" class="form-input"><option value="Major" ${prevCourseType==='Major'?'selected':''}>Major</option><option value="Elective" ${prevCourseType==='Elective'?'selected':''}>Elective</option><option value="General" ${prevCourseType==='General'?'selected':''}>General</option></select></div>
+      <div class="form-group"><label>${t('department')}</label><select id="editCourseDept" class="form-input"><option value="journalism" ${prevDept==='journalism'?'selected':''}>${t('journalism')}</option><option value="marketingAdv" ${prevDept==='marketingAdv'?'selected':''}>${t('marketingAdv')}</option><option value="publicRelations" ${prevDept==='publicRelations'?'selected':''}>${t('publicRelations')}</option><option value="dataScience" ${prevDept==='dataScience'?'selected':''}>${t('dataScience')}</option><option value="infoManagement" ${prevDept==='infoManagement'?'selected':''}>${t('infoManagement')}</option></select></div>
+      <div class="form-group"><label>${t('roomType')}</label><select id="editCourseRoomType" class="form-input"><option value="lecture" ${prevRoomType==='lecture'?'selected':''}>${t('lecture')}</option><option value="lab" ${prevRoomType==='lab'?'selected':''}>${t('lab')}</option><option value="studio" ${prevRoomType==='studio'?'selected':''}>${t('studio')}</option></select></div>
+      <div class="form-group"><label>${t('instructors')}</label>
+        ${(()=>{
+          const deptInstrs=INSTRUCTORS.filter(ins=>(ins.depts||[]).includes(c.dept));
+          const selected=deptInstrs.filter(ins=>(state.editingInstrIds||[]).includes(ins.dbId));
+          const summary=selected.length?selected.map(ins=>esc(lang==='ar'?ins.nameAr:ins.nameEn)).join(', '):(t('selectInstructors')||'Select instructors');
+          return `<div style="position:relative;">
+            <div class="form-input" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;gap:8px;" onclick="toggleCourseInstrDropdown()">
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:${selected.length?'var(--t1)':'var(--t3)'};">${summary}</span>
+              <span style="flex-shrink:0;color:var(--t3);transform:${state.courseInstrOpen?'rotate(180deg)':'none'};transition:transform .15s;">${icon('chevronDown',16)}</span>
+            </div>
+            ${state.courseInstrOpen?`<div style="position:absolute;top:42px;left:0;right:0;z-index:20;background:var(--card);border:1px solid var(--brd);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.15);max-height:180px;overflow-y:auto;padding:4px;">
+              ${deptInstrs.length?deptInstrs.map(ins=>`<div onclick="toggleCourseInstrOption(${ins.dbId})" style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:6px;cursor:pointer;font-size:12px;${(state.editingInstrIds||[]).includes(ins.dbId)?'background:var(--red-bg);':''}" onmouseover="this.style.background='var(--input-bg)'" onmouseout="this.style.background='${(state.editingInstrIds||[]).includes(ins.dbId)?'var(--red-bg)':'transparent'}'">
+                <span style="width:16px;height:16px;border-radius:4px;border:1px solid ${(state.editingInstrIds||[]).includes(ins.dbId)?'var(--red)':'var(--brd)'};background:${(state.editingInstrIds||[]).includes(ins.dbId)?'var(--red)':'transparent'};display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0;">${(state.editingInstrIds||[]).includes(ins.dbId)?icon('check',12):''}</span>
+                <span style="color:var(--t1);">${esc(lang==='ar'?ins.nameAr:ins.nameEn)}</span>
+              </div>`).join(''):`<div style="padding:10px;font-size:11px;color:var(--t3);">${t('noInstructorsInDept')||'No instructors in this department'}</div>`}
+            </div>`:''}
+          </div>`;
+        })()}
+      </div>
+      <div class="modal-actions"><button class="pill-btn" onclick="closeModal()">${t('cancel')}</button><button class="pill-btn red" onclick="updateMajorCourseFromModal()">${t('save')}</button></div>`;
   } else if(state.modalOpen==='editUser'){
     const user=USERS.find(item=>item.id===state.editingUser)||{};
     const editableRole=['student','instructor','admin'].includes(user.role)?user.role:'student';
@@ -1473,7 +1707,7 @@ function renderModal(){
       <div class="form-group"><label>${t('nameAr')}</label><input id="editUserNameAr" class="form-input" dir="rtl" value="${esc(user.nameAr)}"></div>
       <div class="form-group"><label>${t('email')}</label><input id="editUserEmail" class="form-input" type="email" value="${esc(user.email)}"></div>
       <div class="form-group"><label>${t('role')}</label><select id="editUserRole" class="form-input"><option value="student" ${editableRole==='student'?'selected':''}>${t('student')}</option><option value="instructor" ${editableRole==='instructor'?'selected':''}>${t('instructor')}</option><option value="admin" ${editableRole==='admin'?'selected':''}>${t('admin')}</option></select></div>
-      <div class="form-group"><label>${t('department')}</label><select id="editUserDept" class="form-input"><option value="cs" ${user.dept==='cs'?'selected':''}>${t('computerScience')}</option><option value="math" ${user.dept==='math'?'selected':''}>${t('mathematics')}</option><option value="eng" ${user.dept==='eng'?'selected':''}>${t('engineering')}</option></select></div>
+      <div class="form-group"><label>${t('department')}</label><select id="editUserDept" class="form-input"><option value="journalism" ${user.dept==='journalism'?'selected':''}>${t('journalism')}</option><option value="marketingAdv" ${user.dept==='marketingAdv'?'selected':''}>${t('marketingAdv')}</option><option value="publicRelations" ${user.dept==='publicRelations'?'selected':''}>${t('publicRelations')}</option><option value="dataScience" ${user.dept==='dataScience'?'selected':''}>${t('dataScience')}</option><option value="infoManagement" ${user.dept==='infoManagement'?'selected':''}>${t('infoManagement')}</option></select></div>
       <div class="modal-actions"><button class="pill-btn" onclick="closeModal()">${t('cancel')}</button><button class="pill-btn red" onclick="updateUserFromModal()" ${user.dbId?'':'disabled title="Live API id unavailable"'}>${t('save')}</button></div>`;
   }
 }
@@ -1580,6 +1814,26 @@ function csvField(value){
 }
 
 // ==================== EDIT MODALS ====================
+function editRoom(roomId){
+  state.editingRoom=roomId;
+  openModal('editRoom');
+}
+
+async function updateRoomFromModal(){
+  const r=ROOMS.find(item=>item.id===state.editingRoom);
+  if(!r||!r.dbId)return;
+  try{
+    await api('/api/admin/rooms/'+r.dbId,{method:'PATCH',body:JSON.stringify({
+      name:document.getElementById('editRoomName')?.value,
+      capacity:Number(document.getElementById('editRoomCapacity')?.value),
+      type:document.getElementById('editRoomType')?.value,
+      equipment:[...document.querySelectorAll('input[name="editRoomEquipment"]:checked')].map(input=>input.value),
+      status:'available',
+    })});
+    closeModal();await loadAdminData();showToast('Room updated successfully.','success');
+  }catch(error){alert(error.message||'Failed to update room.');}
+}
+
 function editCourse(courseId){
   state.editingCourse=courseId;
   openModal('editCourse');
@@ -1603,19 +1857,108 @@ async function saveRoom(){
   }catch(error){alert(error.message||'Failed to save room.');}
 }
 
+const DEPT_KEY_TO_NAME={journalism:'Journalism',marketingAdv:'Marketing & Advertising',publicRelations:'Public Relations',dataScience:'Data Science',infoManagement:'Information Management'};
+function openAddCourseModal(){
+  state.newCourseDept='';
+  state.newCourseInstrIds=[];
+  state.newCourseInstrOpen=false;
+  openModal('addCourse');
+}
+
+function setNewCourseDept(value){
+  state.newCourseDept=value;
+  state.newCourseInstrIds=state.newCourseInstrIds.filter(id=>{
+    if(!value)return true;
+    const ins=INSTRUCTORS.find(i=>i.dbId===id);
+    return ins&&(ins.depts||[]).includes(value);
+  });
+  renderModal();
+}
+
+function toggleNewCourseInstrDropdown(){
+  state.newCourseInstrOpen=!state.newCourseInstrOpen;
+  renderModal();
+}
+
+function toggleNewCourseInstrOption(id){
+  const idx=state.newCourseInstrIds.indexOf(id);
+  if(idx===-1)state.newCourseInstrIds.push(id);
+  else state.newCourseInstrIds.splice(idx,1);
+  renderModal();
+}
+
 async function saveCourse(){
   try{
+    const deptKey=document.getElementById('courseDept')?.value;
+    if(!deptKey){alert('Please select a department.');return;}
     await api('/api/admin/courses',{method:'POST',body:JSON.stringify({
       code:document.getElementById('courseCode')?.value,
       nameEn:document.getElementById('courseNameEn')?.value,
       nameAr:document.getElementById('courseNameAr')?.value||document.getElementById('courseNameEn')?.value,
       credits:Number(document.getElementById('courseCredits')?.value),
-      department:document.getElementById('courseDept')?.value,
+      semester:Number(document.getElementById('courseSemester')?.value),
+      courseType:document.getElementById('courseCourseType')?.value,
+      department:DEPT_KEY_TO_NAME[deptKey]||deptKey,
       roomTypeRequired:document.getElementById('courseRoomType')?.value,
+      instructorIds:state.newCourseInstrIds,
       active:true,
     })});
     closeModal();await loadAdminData();showToast('Course saved successfully.','success');
   }catch(error){alert(error.message||'Failed to save course.');}
+}
+
+function editMajorCourse(mcId){
+  state.editingMcId=mcId;
+  const c=COURSES.find(item=>item.mcId===mcId);
+  state.editingInstrIds=[...(c?.instrIds||[])];
+  state.courseInstrOpen=false;
+  openModal('editMajorCourse');
+}
+
+function toggleCourseInstrDropdown(){
+  state.courseInstrOpen=!state.courseInstrOpen;
+  renderModal();
+}
+
+function toggleCourseInstrOption(id){
+  const idx=state.editingInstrIds.indexOf(id);
+  if(idx===-1)state.editingInstrIds.push(id);
+  else state.editingInstrIds.splice(idx,1);
+  renderModal();
+}
+
+async function updateMajorCourseFromModal(){
+  const c=COURSES.find(item=>item.mcId===state.editingMcId);
+  if(!c)return;
+  const deptVal=document.getElementById('editCourseDept')?.value;
+  const instructorIds=[...state.editingInstrIds];
+  try{
+    await api('/api/admin/major-courses/'+state.editingMcId,{method:'PATCH',body:JSON.stringify({
+      code:document.getElementById('editCourseCode')?.value,
+      nameEn:document.getElementById('editCourseNameEn')?.value,
+      nameAr:document.getElementById('editCourseNameAr')?.value,
+      semester:Number(document.getElementById('editCourseSemester')?.value),
+      credits:Number(document.getElementById('editCourseCredits')?.value),
+      courseType:document.getElementById('editCourseCourseType')?.value,
+      department:DEPT_KEY_TO_NAME[deptVal]||deptVal,
+      roomTypeRequired:document.getElementById('editCourseRoomType')?.value,
+      instructorIds,
+    })});
+    closeModal();await loadAdminData();showToast('Course updated successfully.','success');
+  }catch(error){alert(error.message||'Failed to update course.');}
+}
+
+async function removeCourse(code){
+  const rows=COURSES.filter(item=>item.code===code);
+  const c=rows[0];
+  if(!c||!c.dbId)return;
+  const majorList=[...new Set(rows.map(r=>t(r.dept)))].join(', ');
+  const warning=rows.length>1?` It is offered in ${rows.length} majors (${majorList}) — removing it will remove it from all of them.`:'';
+  if(!confirm(`Remove course ${code}?${warning} This cannot be undone.`))return;
+  try{
+    await api('/api/admin/courses/'+c.dbId,{method:'DELETE'});
+    await loadAdminData();showToast(`${code} removed.`,'success');
+  }catch(error){alert(error.message||'Failed to remove course.');}
 }
 
 async function saveUser(){
@@ -1634,6 +1977,89 @@ async function saveUser(){
     state.tempPasswordInfo={universityId,password:result.temporaryPassword};
     render();
   }catch(error){alert(error.message||'Failed to save user.');}
+}
+
+function openAddInstructorModal(){
+  state.newInstrDepts=[];
+  state.newInstrDeptOpen=false;
+  openModal('addInstructor');
+}
+
+function toggleNewInstrDeptDropdown(){
+  state.newInstrDeptOpen=!state.newInstrDeptOpen;
+  renderModal();
+}
+
+function toggleNewInstrDeptOption(deptKeyVal){
+  const idx=state.newInstrDepts.indexOf(deptKeyVal);
+  if(idx===-1)state.newInstrDepts.push(deptKeyVal);
+  else state.newInstrDepts.splice(idx,1);
+  renderModal();
+}
+
+async function saveInstructor(){
+  if(!state.newInstrDepts.length){alert('Please select at least one department.');return;}
+  try{
+    const departments=state.newInstrDepts.map(k=>DEPT_KEY_TO_NAME[k]||k).join(', ');
+    const result=await api('/api/admin/instructors',{method:'POST',body:JSON.stringify({
+      nameEn:document.getElementById('instrNameEn')?.value,
+      nameAr:document.getElementById('instrNameAr')?.value||document.getElementById('instrNameEn')?.value,
+      email:document.getElementById('instrEmail')?.value,
+      title:document.getElementById('instrTitle')?.value,
+      department:departments,
+    })});
+    closeModal();await loadAdminData();
+    if(result.emailSent){
+      showToast(`Instructor ${result.universityId} created. Their login credentials were emailed to them.`,'success');
+    }else{
+      showToast(`Instructor ${result.universityId} created, but the welcome email failed to send (${result.emailError||'unknown error'}). Please check the email address.`,'error');
+    }
+  }catch(error){alert(error.message||'Failed to save instructor.');}
+}
+
+function editInstructor(instrId){
+  const ins=INSTRUCTORS.find(item=>item.id===instrId);
+  state.editingInstructorId=instrId;
+  state.newInstrDepts=[...(ins?.depts||[])];
+  state.newInstrDeptOpen=false;
+  openModal('editInstructor');
+}
+
+async function updateInstructorFromModal(){
+  const ins=INSTRUCTORS.find(item=>item.id===state.editingInstructorId);
+  if(!ins||!ins.dbId)return;
+  if(!state.newInstrDepts.length){alert('Please select at least one department.');return;}
+  try{
+    const departments=state.newInstrDepts.map(k=>DEPT_KEY_TO_NAME[k]||k).join(', ');
+    const result=await api('/api/admin/instructors/'+ins.dbId,{method:'PATCH',body:JSON.stringify({
+      nameEn:document.getElementById('editInstrNameEn')?.value,
+      nameAr:document.getElementById('editInstrNameAr')?.value||document.getElementById('editInstrNameEn')?.value,
+      email:document.getElementById('editInstrEmail')?.value,
+      department:departments,
+    })});
+    closeModal();await loadAdminData();
+    if(result.emailChanged){
+      if(result.emailSent){
+        showToast(`Email changed — new ID ${result.universityId} and password were emailed to the new address.`,'success');
+      }else{
+        showToast(`Email changed and new ID ${result.universityId} generated, but the welcome email failed to send (${result.emailError||'unknown error'}).`,'error');
+      }
+    }else{
+      showToast('Instructor updated successfully.','success');
+    }
+  }catch(error){alert(error.message||'Failed to update instructor.');}
+}
+
+async function removeInstructor(instrId){
+  const ins=INSTRUCTORS.find(item=>item.id===instrId);
+  if(!ins||!ins.dbId)return;
+  const name=lang==='ar'?ins.nameAr:ins.nameEn;
+  if(!confirm(`Remove ${name} (${ins.id})? This cannot be undone.`))return;
+  try{
+    await api('/api/admin/instructors/'+ins.dbId,{method:'DELETE'});
+    if(state.selectedInstructor===instrId)state.selectedInstructor=null;
+    await loadAdminData();showToast(`${name} removed.`,'success');
+  }catch(error){alert(error.message||'Failed to remove instructor.');}
 }
 
 async function updateCourseFromModal(){
@@ -1793,7 +2219,7 @@ function renderTempPasswordModal(){
   return `<div class="modal-overlay show" style="z-index:1100;">
     <div class="modal">
       <div class="modal-title">Temporary password</div>
-      <div style="font-size:12px;color:var(--t2);margin-bottom:12px;">User ${esc(state.tempPasswordInfo.universityId)} was created. Copy this password now; it is shown only once.</div>
+      <div style="font-size:12px;color:var(--t2);margin-bottom:12px;">User <span dir="ltr" style="unicode-bidi:isolate;font-weight:700;">${esc(state.tempPasswordInfo.universityId)}</span> was created. Copy this password now; it is shown only once.${state.tempPasswordInfo.emailSent===true?' A welcome email with these credentials was sent.':state.tempPasswordInfo.emailSent===false?' The welcome email failed to send — please share these credentials manually.':''}</div>
       <div class="form-group"><label>Password</label><input id="tempPasswordValue" class="form-input" readonly value="${esc(state.tempPasswordInfo.password)}" onclick="this.select()"></div>
       <div class="modal-actions"><button class="pill-btn" onclick="copyTempPassword()">Copy</button><button class="pill-btn red" onclick="closeTempPasswordModal()">Close</button></div>
     </div>
@@ -2103,113 +2529,11 @@ function roundRect(ctx,x,y,w,h,r){
 // Helper functions for employee panels
 function getRoom(id){return ROOMS.find(r=>r.id===id)||ROOMS[0];}
 function getTodayKey(){return ['sun','mon','tue','wed','thu','fri','sat'][new Date().getDay()];}
-function getEquipStats(){const ok=EQUIP.filter(e=>e.status==='ok').length;const attn=EQUIP.filter(e=>e.status==='attn').length;const out=EQUIP.filter(e=>e.status==='out').length;return{ok,attn,out,total:EQUIP.length};}
 function getOpenIssues(){return ISSUES.filter(i=>i.status==='open'||i.status==='inProgress');}
 function prBadge(pr,c){const m={low:{bg:c.brdL,cl:c.t2},medium:{bg:c.wBg,cl:c.wT},high:{bg:c.rBg,cl:c.rT},critical:{bg:c.rBg,cl:c.rT}};const s=m[pr]||m.low;return `<span class="badge" style="background:${s.bg};color:${s.cl};padding:4px 8px;border-radius:6px;font-size:10px;font-weight:600">${t(pr)}</span>`}
 function stBadge(st,c){const m={open:{bg:c.wBg,cl:c.wT},inProgress:{bg:c.bBg,cl:c.bT},resolved:{bg:c.gBg,cl:c.gT},closed:{bg:c.brdL,cl:c.t3}};const s=m[st]||m.open;return `<span class="badge" style="background:${s.bg};color:${s.cl};padding:4px 8px;border-radius:6px;font-size:10px;font-weight:600">${t(st)}</span>`}
 const ci=(n,s=16)=>icon(n,s);
 function getCSS(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
-
-// ==================== PANEL: ROOM SCHEDULES ====================
-function renderRoomSchedules(){
-  const sel=state.selectedRoom?ROOMS.find(r=>r.id===state.selectedRoom):ROOMS[0];
-  if(!state.selectedRoom&&sel)state.selectedRoom=sel.id;
-  const days=['mon','tue','wed','thu','fri'];
-  const dayLabels=[t('mon'),t('tue'),t('wed'),t('thu'),t('fri')];
-  const hours=['08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00'];
-  const sched=ROOM_SCHED[sel.id]||{};
-  const dk=getTodayKey();
-  const roomCards=ROOMS.map(r=>{
-    const todayCount=(ROOM_SCHED[r.id]?.[dk]||[]).length;
-    const now=new Date();const hr=now.getHours();const mn=now.getMinutes();const nowT=`${String(hr).padStart(2,'0')}:${String(mn).padStart(2,'0')}`;
-    const isOcc=(ROOM_SCHED[r.id]?.[dk]||[]).some(s=>nowT>=s.s&&nowT<=s.e);
-    const active=state.selectedRoom===r.id;
-    return `<div class="card" style="padding:12px;cursor:pointer;border:2px solid ${active?'var(--red)':'var(--brd)'};background:${active?'var(--red-bg)':'var(--card)'}" onclick="state.selectedRoom=${jsArg(r.id)};render()">
-      <div style="display:flex;gap:10px;align-items:center">
-        <div style="width:10px;height:10px;border-radius:50%;background:${isOcc?'var(--red)':'var(--grn)'}"></div>
-        <div style="flex:1"><div style="font-weight:700;color:var(--t1)">${esc(r.id)}</div>
-        <div style="font-size:11px;color:var(--t2)">${lang==='ar'?'محاضرة':'Lecture'} · ${esc(r.cap)} ${t('seats')}</div></div>
-        <div style="text-align:right"><div style="font-size:13px;font-weight:700;color:var(--t1)">${esc(todayCount)}</div>
-        <div style="font-size:9px;color:var(--t3)">${t('classesToday')}</div></div>
-      </div></div>`;
-  }).join('');
-  const todayIndex=new Date().getDay()===0?-1:new Date().getDay()-1; // 0=Mon, 1=Tue, ..., 4=Fri, -1 for weekend
-  const todayKey=todayIndex===-1?'':days[todayIndex];
-
-  const schedTable=state.scheduleView==='weekly'?`<table class="data-tbl" style="width:100%;font-size:11px"><thead><tr><th></th>${dayLabels.map(d=>`<th style="text-align:center">${d}</th>`).join('')}</tr></thead><tbody>
-    ${hours.map(hr=>`<tr><td style="font-size:10px;color:var(--t3)">${hr}</td>${days.map(day=>{
-      const cls=(sched[day]||[]).find(s=>s.s===hr);
-      if(!cls)return '<td></td>';
-      return `<td><div style="background:${sel.color}18;border-left:3px solid ${sel.color};padding:6px;border-radius:4px">
-        <div style="font-weight:700;font-size:10px;color:var(--t1)">${esc(cls.code)}</div>
-        <div style="font-size:9px;color:var(--t2)">${esc(lang==='ar'?cls.drAr:cls.dr)}</div>
-        <div style="font-size:9px;color:var(--t3)">${icon('users2',9)} ${esc(cls.n)}</div>
-      </div></td>`;
-    }).join('')}</tr>`).join('')}
-  </tbody></table>`:`
-    ${todayIndex===-1?`<div style="text-align:center;padding:40px;color:var(--t3);">${t('noClasses')||'No classes today'}</div>`:`
-      <table class="data-tbl" style="width:100%;font-size:11px">
-        <thead><tr><th style="width:80px">${t('time')||'Time'}</th><th>${t('course')||'Course'}</th><th>${t('instructor')||'Instructor'}</th><th>${t('students')||'Students'}</th></tr></thead>
-        <tbody>
-          ${hours.map(hr=>{
-            const cls=(sched[todayKey]||[]).find(s=>s.s===hr);
-            if(!cls)return '';
-            return `<tr style="background:${sel.color}18;">
-              <td style="font-weight:600;color:var(--t1)">${hr}</td>
-              <td><span style="font-weight:700;color:${sel.color}">${esc(cls.code)}</span></td>
-              <td style="color:var(--t2)">${esc(lang==='ar'?cls.drAr:cls.dr)}</td>
-              <td style="color:var(--t2)">${icon('users2',12)} ${esc(cls.n)}</td>
-            </tr>`;
-          }).filter(x=>x).join('')}
-        </tbody>
-      </table>
-    `}
-  `;
-
-  return `<div class="dash-layout"><div class="card-header" style="grid-column:1/-1"><span class="card-title">${t('roomSchedules')}</span></div>
-    <div style="display:grid;grid-template-columns:280px 1fr;gap:12px;grid-column:1/-1;height:calc(100vh - 200px)">
-      <div class="flex-col scrollable">${roomCards}</div>
-      <div class="card scrollable">
-        <div class="card-header">
-          <span class="card-title">${esc(sel.id)} — ${esc(sel.cap)} ${t('seats')}</span>
-          <span class="card-actions">
-            <button class="pill-btn${state.scheduleView==='daily'?' active':''}" onclick="setScheduleView('daily')">${t('daily')}</button>
-            <button class="pill-btn${state.scheduleView==='weekly'?' active':''}" onclick="setScheduleView('weekly')">${t('weekly')}</button>
-          </span>
-        </div>
-        ${schedTable}
-      </div>
-    </div></div>`;
-}
-
-// ==================== PANEL: EQUIPMENT MANAGEMENT ====================
-function renderEquipmentMgmt(){
-  const filtered=EQUIP.filter(e=>{
-    if(state.equipFilter!=='all'&&e.status!==state.equipFilter)return false;
-    if(state.equipRoom!=='all'&&e.room!==state.equipRoom)return false;
-    return true;
-  });
-  const stMap={ok:{bg:'var(--grn-bg)',cl:'var(--grn-t)',l:t('operational')},attn:{bg:'var(--wrn-bg)',cl:'var(--wrn-t)',l:t('needsAttn')},out:{bg:'var(--red-bg)',cl:'var(--red-t)',l:t('outOfSvc')}};
-  const equipRows=filtered.map(e=>{
-    const st=stMap[e.status]||stMap.ok;
-    return `<tr><td><div style="display:flex;align-items:center;gap:10px">
-      <div style="width:36px;height:36px;border-radius:8px;background:${st.bg};display:flex;align-items:center;justify-content:center">${icon('equipment',16)}</div>
-      <div><div style="font-weight:600;color:var(--t1)">${lang==='ar'?e.itemAr:e.item}</div>
-      <div style="font-size:11px;color:var(--t2)">${e.model} · ${e.room}</div></div>
-    </div></td><td style="text-align:center"><span class="badge" style="background:${st.bg};color:${st.cl}">${st.l}</span></td>
-    <td style="font-size:11px;color:var(--t3)">${t('lastChecked')}: ${e.checked}${e.note?'<br><span style="color:var(--wrn-t)">'+e.note+'</span>':''}</td></tr>`;
-  }).join('');
-  return `<div class="panel-full"><div class="card-header">
-    <span class="card-title">${t('equipmentMgmt')}</span>
-    <select class="form-input" style="width:140px;height:32px;margin:0 8px" onchange="state.equipRoom=this.value;render()">
-      <option value="all">${t('all')} ${t('rooms')}</option>${ROOMS.map(r=>`<option value="${esc(r.id)}" ${state.equipRoom===r.id?'selected':''}>${esc(r.id)}</option>`).join('')}
-    </select>
-    <span class="card-actions">
-      ${['all','ok','attn','out'].map(f=>`<button class="pill-btn${state.equipFilter===f?' active':''}" onclick="state.equipFilter='${f}';render()">${t(f==='all'?'all':f==='ok'?'operational':f==='attn'?'needsAttn':'outOfSvc')}</button>`).join('')}
-    </span></div>
-    <div class="card scrollable panel-body"><table class="data-tbl"><thead><tr><th>${t('equipment')}</th><th style="text-align:center">${t('status')}</th><th>${t('details')}</th></tr></thead><tbody>${equipRows}</tbody></table></div>
-  </div>`;
-}
 
 // ==================== PANEL: ISSUE REPORTS ====================
 function renderIssueReports(){
@@ -2248,8 +2572,6 @@ function renderIssueReports(){
 }
 
 function selectIssue(id){state.selectedIssue=id;render();}
-function setEquipFilter(f){state.equipFilter=f;render();}
-function setEquipRoom(r){state.equipRoom=r;render();}
 
 // ==================== INIT ====================
 render();
