@@ -11,6 +11,7 @@
     "start": "node server/app.js",
     "dev:server": "node --watch server/app.js",
     "db:reset": "ALLOW_DB_RESET=true node server/db/seed.js",
+    "db:sentiment": "node server/db/apply-sentiment-seed.js",
     "check:static": "node server/scripts/check-static.js"
   },
   "dependencies": {
